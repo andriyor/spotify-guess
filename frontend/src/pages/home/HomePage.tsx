@@ -133,7 +133,7 @@ export function HomePage() {
       </Section>
 
       {!host && (
-        <div className="flex flex-col gap-2">
+        <div className="flex flex-col gap-3">
           <a
             href="/api/login"
             className="rounded-2xl bg-emerald-400 px-4 py-3 text-center font-semibold text-emerald-950 transition hover:bg-emerald-300"
@@ -142,8 +142,7 @@ export function HomePage() {
           </a>
           <p className="text-center text-xs text-zinc-400">
             For Now playing and hosting a game. Login is by invitation: the app’s owner adds your
-            Spotify account first, or you use a Spotify app of your own. Joining a game with a link
-            needs no login.
+            Spotify account first. Joining a game with a link needs no login.
           </p>
           <OwnAppLogin />
         </div>
