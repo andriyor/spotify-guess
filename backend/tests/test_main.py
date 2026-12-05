@@ -66,7 +66,10 @@ def app(monkeypatch):
         monkeypatch.setattr(
             state.hosts,
             "exchange",
-            lambda code: ({"access_token": "a", "expires_at": 9e9}, {"id": code, "display_name": code.title()}),
+            lambda code, own_app=None: (
+                {"access_token": "a", "expires_at": 9e9},
+                {"id": code, "display_name": code.title()},
+            ),
         )
         monkeypatch.setattr(state.hosts, "_host", wrap_host(state.hosts._host))
         monkeypatch.setattr(state.lyrics, "get", lambda *a: {"lines": [{"t_ms": 0, "text": "la"}]})
@@ -183,3 +186,26 @@ def test_logout_ends_the_session(app):
     host = logged_in()
     host.post("/api/logout")
     assert host.get("/api/me").status_code == 401
+
+
+def test_login_with_the_hosts_own_spotify_app(app, monkeypatch):
+    seen = []
+    exchange = app.app.state.hosts.exchange
+    monkeypatch.setattr(
+        app.app.state.hosts, "exchange", lambda code, own_app=None: seen.append(own_app) or exchange(code)
+    )
+    client_id = "0123456789abcdef0123456789abcdef"
+    c = TestClient(main.app)
+    assert c.get("/api/login?client_id=not-an-id", follow_redirects=False).status_code == 422
+    r = c.get(f"/api/login?client_id={client_id}", follow_redirects=False)
+    assert f"client_id={client_id}" in r.headers["location"] and "code_challenge=" in r.headers["location"]
+    c.get(f"/api/callback?code=bob&state={c.cookies['oauth_state']}", follow_redirects=False)
+    assert seen[0][0] == client_id and seen[0][1]  # the code verifier came back from the cookie
+    hosts = app.app.state.hosts
+    with open(hosts._app_file("bob")) as f:
+        assert f.read() == client_id
+    assert type(hosts._spotify("bob").auth_manager).__name__ == "SpotifyPKCE"
+
+    # Logging in again without it goes back to this site's app.
+    logged_in("bob")
+    assert seen[1] is None and type(hosts._spotify("bob").auth_manager).__name__ == "SpotifyOAuth"

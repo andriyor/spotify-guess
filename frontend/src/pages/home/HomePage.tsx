@@ -1,6 +1,7 @@
 import { AudioLines, Check, Gamepad2, Headphones, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { roomHref, useMe, useNewRoom } from "../../entities/host/queries";
+import { OwnAppLogin } from "../../features/login-own-app/OwnAppLogin";
 import { ShareRoom } from "../../features/share-room/ShareRoom";
 import { GITHUB_PATH } from "../../shared/ui/brandIcons";
 import { Button, Card, ErrorBox, HeroIcon, IconTile, Title } from "../../shared/ui/ui";
@@ -141,8 +142,10 @@ export function HomePage() {
           </a>
           <p className="text-center text-xs text-zinc-400">
             For Now playing and hosting a game. Login is by invitation: the app’s owner adds your
-            Spotify account first. Joining a game with a link needs no login.
+            Spotify account first, or you use a Spotify app of your own. Joining a game with a link
+            needs no login.
           </p>
+          <OwnAppLogin />
         </div>
       )}
 

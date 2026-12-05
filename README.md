@@ -22,8 +22,12 @@ this song better, or are they one more thing to look at?
 
 - **Hosts** log in with Spotify on the home page. While the Spotify app is in development mode, only accounts added
   in the Spotify dashboard (User Management) can log in, which makes that list the allow-list: to let someone host,
-  the app's owner adds their name and their Spotify account's email there (see Setup for the limits). Each host plays
-  on their own account and speakers, and stays logged in for 30 days. The account bar at the top shows who is logged in.
+  the app's owner adds their name and their Spotify account's email there (see Setup for the limits). Anyone else
+  can host with a Spotify app of their own: under **Not invited? Use your own Spotify app** on the home page, they
+  create an app in the dashboard (redirect URI `<this site>/api/callback`, Web API ticked; it needs Premium, like
+  playback does) and paste its Client ID. As the owner of that app they need no place on anyone's list, and their
+  requests count against their own app's quota, the way [Spotifast](https://github.com/crmne/spotifast) does it.
+  Each host plays on their own account and speakers, and stays logged in for 30 days. The account bar at the top shows who is logged in.
 - **Rooms**: a host creates a room and shares its link (`#/r/<code>`). One room per host: **New room** ends the old
   one, and its link stops working.
 - **Players** open the link and join with a name. No Spotify account, no login, nothing to add in the dashboard.
@@ -103,7 +107,8 @@ don't match a line, such as ones about a whole "[Intro]", are listed under **Mor
      answers 429 `QUOTA_EXCEEDED`. Spotify doesn't publish the numbers and says they may change.
    - There's no way out of these limits for a personal app: since May 2025 **extended quota mode** (no allowlist, any
      number of users) is open only to organizations, applying from a company email, with a launched service and at
-     least 250k monthly active users. This app is for private use anyway (see below).
+     least 250k monthly active users. This app is for private use anyway (see below). Hosts past the 5 can bring
+     their own Spotify app instead (see Hosts and players).
 
    A scope added later (like `user-library-read` for saved albums) needs no approval from the owner: a host who logs
    in again sees it on Spotify's consent screen and accepts it.
@@ -157,7 +162,7 @@ Why it's public although only allowlisted hosts can log in: players join a room 
 link and no login, so without a public address the game would work only on the home Wi-Fi; and Spotify accepts a
 login redirect only over https or to plain-http `127.0.0.1`, so without the domain a host could log in only on the Pi
 or through an SSH tunnel. Being public exposes little: strangers see the home page but can't log in or open Now
-playing, and they can't guess their way into a room (codes are 64 random bits). To lock it down further, put
+playing unless they bring their own Spotify app (then they use only their own account and quota), and they can't guess their way into a room (codes are 64 random bits). To lock it down further, put
 Cloudflare Access in front of `/api/login` only, so just your email can start a login while rooms stay open to anyone
 with the link; Spotify's allowlist already does much the same, so this is optional.
 
@@ -192,7 +197,9 @@ tunnel (`ssh -L 8765:localhost:8765 <host>`, then open http://127.0.0.1:8765).
 ## Technical decisions
 
 - **Hosts log in with Spotify; players don't.** The backend (FastAPI and spotipy) keeps a token file per host
-  (`TOKEN_DIR/<spotify id>.json`, refreshed by spotipy) and plays on that host's Connect devices. Spotify's
+  (`TOKEN_DIR/<spotify id>.json`, refreshed by spotipy) and plays on that host's Connect devices. A host who logged
+  in with their own Spotify app has its Client ID beside the token (`<spotify id>.app`); that login uses PKCE, so it
+  needs no client secret, and the PKCE code verifier waits in a short-lived cookie until the callback. Spotify's
   development-mode user list is the allow-list, so there's no separate access control (Cloudflare Access was the
   alternative, but would have made players log in too). The frontend is React, Vite and Tailwind, served by the
   backend in Docker.
