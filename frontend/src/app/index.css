@@ -9,6 +9,10 @@
   html {
     color-scheme: dark;
   }
+  /* A modal dialog (the library) is open: keep the page behind it from scrolling. */
+  html:has(dialog[open]) {
+    overflow: hidden;
+  }
   body {
     @apply min-h-dvh bg-zinc-950 text-zinc-100 antialiased;
     /* viewport-fit=cover draws under the iPhone's status bar and rounded corners; keep content clear of them. */

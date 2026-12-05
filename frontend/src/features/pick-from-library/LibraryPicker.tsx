@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { AudioLines, ChevronLeft, Library, Play } from "lucide-react";
+import { AudioLines, ChevronLeft, Library, Play, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { api, type Body } from "../../shared/api/client";
 import { clock } from "../../shared/lib/clock";
@@ -51,11 +51,13 @@ function Section({
 }) {
   return (
     <div className="flex flex-col gap-1">
-      <h3 className="px-2 text-[11px] font-semibold tracking-wider text-emerald-300 uppercase">
+      {/* On a phone the Playlists | Albums switch names the list instead. */}
+      <h3 className="px-2 text-[11px] font-semibold tracking-wider text-emerald-300 uppercase max-sm:sr-only">
         {title}
       </h3>
       {items.length === 0 && <p className="text-zinc-400">None saved.</p>}
-      <div className="flex max-h-72 flex-col overflow-y-auto">
+      {/* Its own scroll beside the other list; full length in the phone's full-screen library, which scrolls as one. */}
+      <div className="flex max-h-72 flex-col overflow-y-auto max-sm:in-[dialog]:max-h-none">
         {items.map((c) => (
           <Row key={c.uri} item={c} onClick={() => onPick(c)} />
         ))}
@@ -114,7 +116,8 @@ function Tracks({
   };
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex items-center gap-2">
+      {/* In the library dialog, back and Play stay in reach while the songs scroll. */}
+      <div className="flex items-center gap-2 in-[dialog]:sticky in-[dialog]:-top-3 in-[dialog]:z-10 in-[dialog]:-mx-3 in-[dialog]:-mt-3 in-[dialog]:bg-zinc-900 in-[dialog]:p-3">
         <button
           type="button"
           onClick={onBack}
@@ -211,6 +214,8 @@ function LibraryBrowser({
 }: Props & { onPlayed: () => void }) {
   // Kept in this browser, so the library opens again where it was left.
   const [picked, setPicked] = useStoredState<Collection | null>("library-picked", null);
+  // A phone shows one list at a time (side by side on a wider screen), so albums aren't below every playlist.
+  const [tab, setTab] = useStoredState<"playlists" | "albums">("library-tab", "playlists");
   const library = useQuery({
     queryKey: ["library"],
     queryFn: () => api<LibraryData>("/api/library"),
@@ -233,13 +238,40 @@ function LibraryBrowser({
       {library.isPending && <p className="text-zinc-400">Loading your library…</p>}
       {library.error && <ErrorBox message={library.error.message} />}
       {library.data && (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <Section title="Playlists" items={library.data.playlists} onPick={setPicked} />
-          {library.data.albums ? (
-            <Section title="Albums" items={library.data.albums} onPick={setPicked} />
-          ) : (
-            <p className="text-zinc-400">Log out and in again to see your saved albums.</p>
-          )}
+        <div className="flex flex-col gap-3">
+          {/* Stays at the top of the library dialog, on a solid band so the list doesn't show above it. */}
+          <div className="sm:hidden in-[dialog]:sticky in-[dialog]:-top-3 in-[dialog]:z-10 in-[dialog]:-mx-3 in-[dialog]:-mt-3 in-[dialog]:bg-zinc-900 in-[dialog]:p-3">
+            <div
+              role="tablist"
+              aria-label="Library"
+              className="flex gap-1 rounded-full bg-white/5 p-1 ring-1 ring-white/10"
+            >
+              {(["playlists", "albums"] as const).map((t) => (
+                <button
+                  key={t}
+                  type="button"
+                  role="tab"
+                  aria-selected={tab === t}
+                  onClick={() => setTab(t)}
+                  className={`flex-1 rounded-full px-4 py-1.5 text-sm font-semibold capitalize transition ${tab === t ? "bg-white/15 text-white" : "text-zinc-400"}`}
+                >
+                  {t}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div className={tab === "playlists" ? "" : "max-sm:hidden"}>
+              <Section title="Playlists" items={library.data.playlists} onPick={setPicked} />
+            </div>
+            <div className={tab === "albums" ? "" : "max-sm:hidden"}>
+              {library.data.albums ? (
+                <Section title="Albums" items={library.data.albums} onPick={setPicked} />
+              ) : (
+                <p className="text-zinc-400">Log out and in again to see your saved albums.</p>
+              )}
+            </div>
+          </div>
         </div>
       )}
     </>
@@ -258,30 +290,54 @@ export function LibraryInline(props: Props) {
   );
 }
 
-// An icon button beside the speaker's; the library drops down over the player card (its positioned parent) and
-// closes once a song starts.
+// An icon button beside the speaker's; the library opens full screen on a phone (a centred panel on a wider screen)
+// and closes once a song starts.
 export function LibraryButton(props: Props) {
+  const dialog = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
   return (
     <>
       <button
         type="button"
-        aria-expanded={open}
+        aria-haspopup="dialog"
         aria-label="Play from your library"
         title="Your library"
-        onClick={() => setOpen(!open)}
-        className={`grid size-12 shrink-0 place-items-center rounded-2xl transition ${open ? "bg-emerald-400/20 text-emerald-200" : "bg-white/5 text-emerald-300 hover:bg-white/10"}`}
+        onClick={() => {
+          dialog.current?.showModal();
+          setOpen(true);
+        }}
+        className="grid size-12 shrink-0 place-items-center rounded-2xl bg-white/5 text-emerald-300 transition hover:bg-white/10"
       >
         <Library className="size-5" />
       </button>
-      {open && (
+      {/* A modal <dialog>: Escape closes it, and the page behind can't be tapped or scrolled. */}
+      <dialog
+        ref={dialog}
+        aria-label="Your library"
+        onClose={() => setOpen(false)}
+        // A tap on the backdrop (outside the panel) closes it.
+        onClick={(e) => e.target === e.currentTarget && e.currentTarget.close()}
+        className="m-0 h-dvh max-h-none w-full max-w-none flex-col bg-zinc-900 text-sm text-zinc-100 backdrop:bg-black/60 open:flex sm:m-auto sm:h-auto sm:max-h-[80vh] sm:max-w-2xl sm:rounded-2xl sm:ring-1 sm:ring-white/10"
+      >
+        <div className="flex items-center gap-2 border-b border-white/10 px-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3">
+          <h2 className="flex-1 text-base font-bold">Your library</h2>
+          <button
+            type="button"
+            onClick={() => dialog.current?.close()}
+            aria-label="Close the library"
+            className="grid size-9 place-items-center rounded-full bg-white/5 hover:bg-white/10"
+          >
+            <X className="size-4" />
+          </button>
+        </div>
         <div
           data-library-scroll
-          className="absolute inset-x-3 top-full z-30 mt-2 flex max-h-[70vh] flex-col gap-3 overflow-y-auto rounded-2xl bg-zinc-900 p-3 text-sm shadow-2xl ring-1 shadow-black/60 ring-white/10"
+          className="flex-1 overflow-y-auto overscroll-contain p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
         >
-          <LibraryBrowser {...props} onPlayed={() => setOpen(false)} />
+          {/* Mounted on opening, so the playing song is scrolled into view each time. */}
+          {open && <LibraryBrowser {...props} onPlayed={() => dialog.current?.close()} />}
         </div>
-      )}
+      </dialog>
     </>
   );
 }
