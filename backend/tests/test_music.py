@@ -400,3 +400,38 @@ def test_play_in_context_with_no_active_device():
     with pytest.raises(AppError) as e:
         SpotifyMusic(sp).play_in_context("spotify:album:a")
     assert e.value.status == 409 and "speaker" in e.value.detail
+
+
+class IdleSp(NoActiveSp):
+    """No session at all: a transfer is accepted but leaves no speaker active, as Spotify does when nothing plays."""
+
+    def current_playback(self):
+        return None
+
+    def transfer_playback(self, device_id, force_play=False):
+        pass
+
+    def start_playback(self, device_id=None, uris=None, context_uri=None, offset=None, position_ms=None):
+        if device_id not in (None, "pi", "phone"):
+            raise spotipy.SpotifyException(404, -1, "Not found")  # a speaker that's gone
+        super().start_playback(device_id, uris, context_uri, offset)
+
+
+def test_play_pause_with_no_active_device_uses_the_picked_speaker():
+    sp = IdleSp()
+    m = SpotifyMusic(sp)
+    with pytest.raises(AppError) as e:  # two usable speakers, none picked: don't guess
+        m.play_pause()
+    assert e.value.status == 409
+    m.transfer("phone")
+    m.play_pause()
+    assert sp.device_used == "phone"
+
+
+def test_resume_on_a_gone_speaker_falls_back_to_the_only_one():
+    sp = IdleSp()
+    sp.devs = [FakeSp.devs[1]]
+    m = SpotifyMusic(sp)
+    m.last_played = {"result": {"track": {"id": "t"}, "device": {"id": "old"}, "progress_ms": 5}, "context": None}
+    m.play_pause()
+    assert sp.device_used == "pi"

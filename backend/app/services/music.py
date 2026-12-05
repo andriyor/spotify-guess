@@ -1,5 +1,6 @@
 """Plays tracks on a Spotify Connect device through the Spotify Web API."""
 
+import logging
 import random
 import re
 import threading
@@ -12,6 +13,8 @@ from spotipy.oauth2 import SpotifyOauthError
 from app.errors import AppError
 from app.services.cache import MISS, Cache, Store
 from app.services.text import clean_title, normalize
+
+log = logging.getLogger(__name__)
 
 # Every open Now playing page polls; within this window they all share one Spotify request.
 NOW_PLAYING_TTL_S = 2.0
@@ -87,6 +90,7 @@ class SpotifyMusic:
         # The last song Spotify reported, and the album or playlist it played from.
         # shortcut: memory only, so a restart during a long pause shows nothing; save it in Store if that bites.
         self.last_played: dict | None = None
+        self.transferred: str | None = None  # speaker picked last in Now playing
 
     def _call(self, fn, *args, **kwargs):
         try:
@@ -268,21 +272,31 @@ class SpotifyMusic:
     def play_in_context(self, context_uri: str, track_uri: str | None = None):
         """Start an album or playlist, at a track if given, so it plays on after it."""
         offset = {"uri": track_uri} if track_uri else None
+        self._start(context_uri=context_uri, offset=offset)
+        self._changed()
+
+    def _start(self, device_id: str | None = None, **kwargs):
+        """Start playback. With no active speaker, or the given one gone (both 404), play on the speaker picked last
+        in Now playing, else on the only one there is."""
         try:
-            self.sp.start_playback(context_uri=context_uri, offset=offset)
+            self.sp.start_playback(device_id=device_id, **kwargs)
         except spotipy.SpotifyException as e:
-            if e.http_status != 404:  # 404: no device is active, so Spotify doesn't know where to play
+            if e.http_status != 404:
                 raise AppError(502, f"Spotify error: {e.msg}") from e
-            devices = [d for d in self._call(self.sp.devices)["devices"] if d.get("id") and not d.get("is_restricted")]
-            if len(devices) != 1:  # several: playing on a guessed one could start the wrong speaker
+            ids = [
+                d["id"] for d in self._call(self.sp.devices)["devices"] if d.get("id") and not d.get("is_restricted")
+            ]
+            # Several and none picked: playing on a guessed one could start the wrong speaker.
+            target = self.transferred if self.transferred in ids else ids[0] if len(ids) == 1 else None
+            log.warning("No active speaker (%s); playing on %s of %d", e.msg, target or "none", len(ids))
+            if target is None or target == device_id:
                 raise AppError(
                     409,
                     "No speaker is playing. Pick one with the speaker button, or open Spotify on one, then try again.",
                 ) from e
-            self._call(self.sp.start_playback, device_id=devices[0]["id"], context_uri=context_uri, offset=offset)
+            self._call(self.sp.start_playback, device_id=target, **kwargs)
         except SPOTIFY_ERRORS as e:
             raise AppError(502, f"Spotify error: {e}") from e
-        self._changed()
 
     def library(self) -> dict:
         """The host's playlists and saved albums, to start one from the Now playing tab."""
@@ -361,7 +375,7 @@ class SpotifyMusic:
         elif not cur and self.last_played:
             self._resume_last()
         else:
-            self._call(self.sp.start_playback)
+            self._start()
         self._changed()
 
     def _resume_last(self):
@@ -375,7 +389,7 @@ class SpotifyMusic:
             else {"uris": [uri]}
         )
         device_id = (r["device"] or {}).get("id")
-        self._call(self.sp.start_playback, device_id=device_id, position_ms=r["progress_ms"], **where)
+        self._start(device_id, position_ms=r["progress_ms"], **where)
 
     def skip(self, forward: bool):
         if forward:
@@ -399,4 +413,6 @@ class SpotifyMusic:
 
     def transfer(self, device_id: str):
         self._call(self.sp.transfer_playback, device_id, force_play=True)
+        # With nothing playing, Spotify accepts the transfer but may not make the speaker active; play there later.
+        self.transferred = device_id
         self._changed()
