@@ -1,13 +1,16 @@
-import { Check, ChevronDown, Copy, ExternalLink } from "lucide-react";
+import { Check, ChevronDown, Copy, ExternalLink, KeyRound } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { useStoredState } from "../../shared/lib/useStoredState";
-import { Button, Input } from "../../shared/ui/ui";
+import { Button, IconTile, Input } from "../../shared/ui/ui";
 
 function Step({ n, children }: { n: number; children: ReactNode }) {
   return (
     <li className="flex gap-3">
-      <span className="grid size-6 shrink-0 place-items-center rounded-full bg-emerald-400/15 text-xs font-bold text-emerald-300 tabular-nums">
-        {n}
+      {/* As wide as the header's icon tile, so numbers sit under it and the text lines up with the title. */}
+      <span className="flex w-10 shrink-0 justify-center">
+        <span className="grid size-6 place-items-center rounded-full bg-emerald-400/15 text-xs font-bold text-emerald-300 tabular-nums">
+          {n}
+        </span>
       </span>
       <div className="flex min-w-0 flex-1 flex-col gap-2 pt-0.5">{children}</div>
     </li>
@@ -45,17 +48,22 @@ export function OwnAppLogin() {
   // Kept in this browser, so logging in again needs no pasting.
   const [clientId, setClientId] = useStoredState("own-client-id", "");
   return (
-    <details className="group rounded-2xl bg-white/5 text-sm text-zinc-300 ring-1 ring-white/10">
-      <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 [&::-webkit-details-marker]:hidden">
-        <span className="flex-1">
+    <details className="group overflow-hidden rounded-2xl bg-white/5 text-sm text-zinc-300 ring-1 ring-white/10">
+      <summary className="flex cursor-pointer list-none items-center gap-3 p-3 transition hover:bg-white/5 [&::-webkit-details-marker]:hidden">
+        <IconTile>
+          <KeyRound className="size-5" />
+        </IconTile>
+        <span className="min-w-0 flex-1">
           <span className="block font-semibold text-zinc-100">Not on the list?</span>
           <span className="block text-xs text-zinc-400">
             Log in through a Spotify app of your own, in about two minutes.
           </span>
         </span>
-        <ChevronDown className="size-4 shrink-0 text-zinc-400 transition group-open:rotate-180" />
+        <span className="grid size-8 shrink-0 place-items-center rounded-full bg-white/5 text-zinc-300 transition group-open:rotate-180">
+          <ChevronDown className="size-4" />
+        </span>
       </summary>
-      <ol className="flex flex-col gap-4 border-t border-white/10 px-4 pt-4 pb-4">
+      <ol className="flex flex-col gap-4 border-t border-white/10 p-3 pt-4">
         <Step n={1}>
           <p>
             {/* Spotify's form takes no prefilled values from the link (only ?snackbar), so it opens empty. */}
