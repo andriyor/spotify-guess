@@ -58,17 +58,18 @@ export function OwnAppLogin() {
       <ol className="flex flex-col gap-4 border-t border-white/10 px-4 pt-4 pb-4">
         <Step n={1}>
           <p>
-            Open the{" "}
+            {/* Spotify's form takes no prefilled values from the link (only ?snackbar), so it opens empty. */}
+            Open Spotify’s{" "}
             <a
-              href="https://developer.spotify.com/dashboard"
+              href="https://developer.spotify.com/dashboard/create"
               target="_blank"
               rel="noreferrer"
               className="inline-flex items-center gap-1 font-medium text-emerald-300 hover:text-emerald-200"
             >
-              Spotify developer dashboard
+              Create app
               <ExternalLink className="size-3.5" />
             </a>{" "}
-            and choose <span className="text-zinc-100">Create app</span>. It needs Spotify Premium.
+            form and give the app any name and description. It needs Spotify Premium.
           </p>
         </Step>
         <Step n={2}>
