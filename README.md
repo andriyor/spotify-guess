@@ -446,6 +446,12 @@ Understanding the music, best value first. 1–3 are already in the Genius song 
   remaster or reissue shows its own year).
 - [x] Samples and covers: what the song samples or covers, and what later sampled or covered it (Genius
   `song_relationships`), each linking to that song.
+- [ ] Play a sample or cover from its row: a play icon beside each one that searches Spotify by its title and
+  artist only when tapped (a song can list dozens), reusing the Original button's search, earliest-release pick and
+  cache, and starts it within its album, or says it isn't on Spotify. Search gives development-mode apps 10 results,
+  so a common title can land on the wrong version, and a "(Demo)" or live version may resolve to the studio one.
+  Example: Sia's "I Go to Sleep - Live" shows "Cover of I Go to Sleep (Demo) by The Kinks", which only links to
+  Genius; The Kinks never released it in the studio, so the demo (on a reissue) is the version to find.
 - [x] What each genre means: a short description when you tap a genre pill (Wikidata finds the genre by name,
   its English Wikipedia article gives the summary).
 - [x] About the artist: a short bio (Genius), where they're from, active years and band members (MusicBrainz).
