@@ -97,14 +97,16 @@ export function HeroIcon({ icon: Icon }: { icon: LucideIcon }) {
 export function Title({
   small = false,
   children = "Music guesser",
+  className = "",
 }: {
   small?: boolean;
   children?: ReactNode;
+  className?: string;
 }) {
   return (
     // The gradient fills only the box; the bottom padding keeps descenders (g, y) inside it so they aren't cut off.
     <h1
-      className={`bg-linear-to-r from-fuchsia-400 via-pink-300 to-orange-300 bg-clip-text pb-[0.15em] font-black tracking-tight text-transparent ${small ? "text-xl whitespace-nowrap sm:text-2xl" : "text-4xl"}`}
+      className={`bg-linear-to-r from-fuchsia-400 via-pink-300 to-orange-300 bg-clip-text pb-[0.15em] font-black tracking-tight text-transparent ${small ? "text-xl whitespace-nowrap sm:text-2xl" : "text-4xl"} ${className}`}
     >
       {children}
     </h1>

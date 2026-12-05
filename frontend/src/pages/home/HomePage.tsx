@@ -16,19 +16,44 @@ const LISTEN_FEATURES = [
   "Play from your own playlists and albums",
 ];
 
+const GAME_FEATURES = [
+  "Songs from any playlist, on any Spotify speaker",
+  "Buzz in with the title, the artist or both",
+  "Points drop the longer you wait",
+  "Players judge each answer, the scoreboard keeps count",
+  "Players join with the link and a name, no login",
+];
+
+// What one feature card offers, ticked off.
+function Features({ items }: { items: Array<string> }) {
+  return (
+    <ul className="flex flex-col gap-1 text-sm text-zinc-300">
+      {items.map((f) => (
+        <li key={f} className="flex gap-2">
+          <Check className="mt-0.5 size-4 shrink-0 text-emerald-400" />
+          {f}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function Section({
   icon: Icon,
   title,
   text,
   children,
+  actions,
 }: {
   icon: LucideIcon;
   title: string;
   text: string;
   children?: ReactNode;
+  // Buttons, kept at the card's bottom so cards side by side line them up.
+  actions?: ReactNode;
 }) {
   return (
-    <Card className="flex flex-col gap-3">
+    <Card className="flex h-full flex-col gap-3">
       <div className="flex items-start gap-3">
         <IconTile>
           <Icon className="size-5" />
@@ -39,6 +64,7 @@ function Section({
         </div>
       </div>
       {children}
+      {actions && <div className="mt-auto flex flex-col gap-3 pt-1">{actions}</div>}
     </Card>
   );
 }
@@ -58,11 +84,11 @@ export function HomePage() {
   const room = host?.room ?? null;
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-5 px-5 py-10">
+    <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-5 px-5 py-10 lg:max-w-4xl lg:gap-8 lg:py-16">
       <div className="text-center">
         <HeroIcon icon={Headphones} />
-        <Title>Listen closer, play together</Title>
-        <p className="mt-2 text-zinc-400">
+        <Title className="lg:text-5xl">Listen closer, play together</Title>
+        <p className="mx-auto mt-2 max-w-xl text-zinc-400 lg:text-lg">
           {host
             ? "Everything plays on your Spotify. Listen closely, or start a game for friends."
             : "A Spotify companion for hearing what a song is about, and a guessing game for friends."}
@@ -72,68 +98,72 @@ export function HomePage() {
       {me.error && <ErrorBox message={me.error.message} />}
       {newRoom.error && <ErrorBox message={newRoom.error.message} />}
 
-      <Section
-        icon={AudioLines}
-        title="Now playing"
-        text="For listening closely, one song at a time: everything known about the song playing, and no feeds, recommendations or autoplay pulling you to the next thing."
-      >
-        <ul className="flex flex-col gap-1 text-sm text-zinc-300">
-          {LISTEN_FEATURES.map((f) => (
-            <li key={f} className="flex gap-2">
-              <Check className="mt-0.5 size-4 shrink-0 text-emerald-400" />
-              {f}
-            </li>
-          ))}
-        </ul>
-        {host && (
-          <a
-            href="#now"
-            className="rounded-2xl bg-emerald-400 px-4 py-3 text-center font-semibold text-emerald-950 transition hover:bg-emerald-300"
-          >
-            Open Now playing
-          </a>
-        )}
-      </Section>
-
-      <Section
-        icon={Gamepad2}
-        title="Guessing game"
-        text="Songs from a playlist play on your speaker; friends buzz in from any phone or computer. Players don’t need Spotify, just the room link."
-      >
-        {host &&
-          (room ? (
-            <>
+      <div className="grid gap-5 lg:grid-cols-2">
+        <Section
+          icon={AudioLines}
+          title="Now playing"
+          text="For listening closely, one song at a time: everything known about the song playing, and no feeds, recommendations or autoplay pulling you to the next thing."
+          actions={
+            host && (
               <a
-                href={roomHref(room)}
+                href="#now"
                 className="rounded-2xl bg-emerald-400 px-4 py-3 text-center font-semibold text-emerald-950 transition hover:bg-emerald-300"
               >
-                Back to your room
+                Open Now playing
               </a>
-              <ShareRoom code={room} />
-              <Button
-                variant="ghost"
-                className="text-sm"
-                disabled={newRoom.isPending}
-                onClick={() =>
-                  window.confirm("Start a new room? The old link and its scores end.") &&
-                  newRoom.mutate()
-                }
-              >
-                New room
-              </Button>
+            )
+          }
+        >
+          <Features items={LISTEN_FEATURES} />
+        </Section>
+
+        <Section
+          icon={Gamepad2}
+          title="Guessing game"
+          text="Songs from a playlist play on your speaker; friends buzz in from any phone or computer. Players don’t need Spotify, just the room link."
+          actions={
+            <>
+              {host &&
+                (room ? (
+                  <>
+                    <a
+                      href={roomHref(room)}
+                      className="rounded-2xl bg-emerald-400 px-4 py-3 text-center font-semibold text-emerald-950 transition hover:bg-emerald-300"
+                    >
+                      Back to your room
+                    </a>
+                    <ShareRoom code={room} />
+                    <Button
+                      variant="ghost"
+                      className="text-sm"
+                      disabled={newRoom.isPending}
+                      onClick={() =>
+                        window.confirm("Start a new room? The old link and its scores end.") &&
+                        newRoom.mutate()
+                      }
+                    >
+                      New room
+                    </Button>
+                  </>
+                ) : (
+                  <Button disabled={newRoom.isPending} onClick={() => newRoom.mutate()}>
+                    Create a room
+                  </Button>
+                ))}
+              {!host && (
+                <p className="text-sm text-zinc-500">
+                  Got a link from the host? Just open it to join.
+                </p>
+              )}
             </>
-          ) : (
-            <Button disabled={newRoom.isPending} onClick={() => newRoom.mutate()}>
-              Create a room
-            </Button>
-          ))}
-        {!host && (
-          <p className="text-sm text-zinc-500">Got a link from the host? Just open it to join.</p>
-        )}
-      </Section>
+          }
+        >
+          <Features items={GAME_FEATURES} />
+        </Section>
+      </div>
 
       {!host && (
-        <div className="flex flex-col gap-3">
+        <div className="flex w-full flex-col gap-3 lg:mx-auto lg:max-w-md">
           <a
             href="/api/login"
             className="rounded-2xl bg-emerald-400 px-4 py-3 text-center font-semibold text-emerald-950 transition hover:bg-emerald-300"
