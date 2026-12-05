@@ -64,9 +64,14 @@ def library(host: HostBetweenRounds):
     return host.music.library()
 
 
+@router.get("/library/more")
+def library_more(host: HostBetweenRounds, kind: Literal["playlists", "albums"], offset: int = Query(ge=1)):
+    return host.music.library_page(kind, offset)
+
+
 @router.get("/library/tracks")
-def library_tracks(host: HostBetweenRounds, uri: str = Query(pattern=CONTEXT_URI)):
-    return {"tracks": host.music.context_tracks(uri)}
+def library_tracks(host: HostBetweenRounds, uri: str = Query(pattern=CONTEXT_URI), offset: int = Query(0, ge=0)):
+    return host.music.context_tracks(uri, offset)
 
 
 @router.get("/artist")

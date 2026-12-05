@@ -5,6 +5,7 @@ import random
 import re
 import threading
 import time
+from typing import Literal
 
 import requests
 import spotipy
@@ -17,7 +18,7 @@ from app.services.text import clean_title, normalize
 log = logging.getLogger(__name__)
 
 LIKED = "Liked Songs"
-LIKED_MAX = 500
+PAGE = 50  # the most Spotify sends in one page of a library list
 
 # Every open Now playing page polls; within this window they all share one Spotify request.
 NOW_PLAYING_TTL_S = 2.0
@@ -66,6 +67,19 @@ def pick_original(playing: dict, found: list[dict]) -> dict | None:
 
 def _image(item: dict) -> str | None:
     return (item.get("images") or [{}])[-1].get("url")  # smallest, for a list
+
+
+def _next_offset(page: dict) -> int | None:
+    """Where the page after this one starts, or None on the last page."""
+    return page.get("offset", 0) + PAGE if page.get("next") else None
+
+
+def _playlist_row(p: dict) -> dict:
+    return {"uri": p["uri"], "name": p["name"], "image": _image(p), "by": (p.get("owner") or {}).get("display_name")}
+
+
+def _album_row(a: dict) -> dict:
+    return {"uri": a["uri"], "name": a["name"], "image": _image(a), "by": ", ".join(x["name"] for x in a["artists"])}
 
 
 def track_info(t: dict) -> dict:
@@ -163,15 +177,6 @@ class SpotifyMusic:
             items += page["items"]
             page = self.sp.next(page) if page.get("next") else None
         return items
-
-    def _liked_tracks(self) -> list[dict]:
-        """The newest Liked Songs, newest first."""
-        # shortcut: the newest LIKED_MAX only, as each 50 is a request; page further if someone wants the oldest.
-        page, items = self.sp.current_user_saved_tracks(limit=50), []
-        while page and len(items) < LIKED_MAX:
-            items += [it["track"] for it in page["items"] if it.get("track")]
-            page = self.sp.next(page) if page.get("next") else None
-        return items[:LIKED_MAX]
 
     def _playlist_tracks(self, playlist_id: str) -> list[dict]:
         """A playlist's playable songs; raises SpotifyException 403/404 for playlists Spotify won't list."""
@@ -317,15 +322,15 @@ class SpotifyMusic:
             raise AppError(502, f"Spotify error: {e}") from e
 
     def library(self) -> dict:
-        """The host's playlists and saved albums, to start one from the Now playing tab."""
-        # shortcut: the first 50 of each, newest first; page through them if a library outgrows that.
-        playlists = self._call(self.sp.current_user_playlists, limit=50)["items"]
+        """The first page of the host's playlists and saved albums, to start one from the Now playing tab.
+        *_next: the offset to ask library_page for the next page, or None when that's all."""
+        playlists = self.library_page("playlists", 0)
         try:
-            albums = [it["album"] for it in self.sp.current_user_saved_albums(limit=50)["items"]]
+            albums_page = self.sp.current_user_saved_albums(limit=PAGE)
         except spotipy.SpotifyException as e:
             if e.http_status != 403:
                 raise AppError(502, f"Spotify error: {e.msg}") from e
-            albums = None  # logged in before saved albums were asked for: shown after the next login
+            albums_page = None  # logged in before saved albums were asked for: shown after the next login
         except SPOTIFY_ERRORS as e:
             raise AppError(502, f"Spotify error: {e}") from e
         # Liked Songs isn't among the playlists; it needs the same scope as saved albums, so it shows when they do.
@@ -339,39 +344,35 @@ class SpotifyMusic:
                     "by": None,
                 }
             ]
-            if albums is not None
+            if albums_page is not None
             else []
         )
         return {
-            "playlists": liked
-            + [
-                {
-                    "uri": p["uri"],
-                    "name": p["name"],
-                    "image": _image(p),
-                    "by": (p.get("owner") or {}).get("display_name"),
-                }
-                for p in playlists
-                if p  # Spotify sends null for playlists it can't show
-            ],
-            "albums": albums
-            and [
-                {
-                    "uri": a["uri"],
-                    "name": a["name"],
-                    "image": _image(a),
-                    "by": ", ".join(x["name"] for x in a["artists"]),
-                }
-                for a in albums
-            ],
+            "playlists": liked + playlists["items"],
+            "playlists_next": playlists["next"],
+            "albums": albums_page and [_album_row(it["album"]) for it in albums_page["items"]],
+            "albums_next": albums_page and _next_offset(albums_page),
         }
 
-    def context_tracks(self, context_uri: str) -> list[dict]:
-        """The songs of an album, a playlist or Liked Songs, in order."""
+    def library_page(self, kind: Literal["playlists", "albums"], offset: int) -> dict:
+        """One page of the host's playlists or saved albums, newest first, and where the next page starts."""
+        if kind == "playlists":
+            page = self._call(self.sp.current_user_playlists, limit=PAGE, offset=offset)
+            items = [_playlist_row(p) for p in page["items"] if p]  # Spotify sends null for playlists it can't show
+        else:
+            page = self._call(self.sp.current_user_saved_albums, limit=PAGE, offset=offset)
+            items = [_album_row(it["album"]) for it in page["items"]]
+        return {"items": items, "next": _next_offset(page)}
+
+    def context_tracks(self, context_uri: str, offset: int = 0) -> dict:
+        """The songs of an album, a playlist or Liked Songs, in order. Liked Songs comes a page at a time (it can
+        run to thousands), from offset; next: where its next page starts, or None. The others come whole."""
         kind, cid = context_uri.split(":")[1:3]
+        next_offset = None
         try:
             if context_uri.endswith(":collection"):
-                found = self._liked_tracks()
+                page = self.sp.current_user_saved_tracks(limit=PAGE, offset=offset)
+                found, next_offset = [it["track"] for it in page["items"] if it.get("track")], _next_offset(page)
             elif kind == "album":
                 found = self._pages(self.sp.album_tracks(cid, limit=50))
             else:
@@ -385,7 +386,7 @@ class SpotifyMusic:
             raise AppError(502, f"Spotify error: {e.msg}") from e
         except SPOTIFY_ERRORS as e:
             raise AppError(502, f"Spotify error: {e}") from e
-        return [
+        tracks = [
             {
                 "uri": t["uri"],
                 "name": t["name"],
@@ -396,6 +397,7 @@ class SpotifyMusic:
             }
             for t in found
         ]
+        return {"tracks": tracks, "next": next_offset}
 
     def track(self, track_id: str) -> dict:
         t = self._call(self.sp.track, track_id)

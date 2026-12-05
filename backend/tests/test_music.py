@@ -332,15 +332,23 @@ def test_original_of_a_mix_is_the_first_release_of_that_mix():
 class LibrarySp(FakeSp):
     albums_forbidden = False
 
-    def current_user_playlists(self, limit):
+    def current_user_playlists(self, limit, offset=0):
+        if offset:  # the second and last page
+            return {
+                "items": [{"uri": "spotify:playlist:q", "name": "Old", "images": []}],
+                "offset": offset,
+                "next": None,
+            }
         return {
+            "offset": 0,
+            "next": "page2",
             "items": [
                 {"uri": "spotify:playlist:p", "name": "Mine", "images": [], "owner": {"display_name": "Me"}},
                 None,
-            ]
+            ],
         }
 
-    def current_user_saved_albums(self, limit):
+    def current_user_saved_albums(self, limit, offset=0):
         if self.albums_forbidden:
             raise spotipy.SpotifyException(403, -1, "Insufficient client scope")
         album = {"uri": "spotify:album:a", "name": "LP", "images": [{"url": "big"}, {"url": "small"}]}
@@ -352,8 +360,12 @@ class LibrarySp(FakeSp):
     def me(self):
         return {"id": "me1"}
 
-    def current_user_saved_tracks(self, limit):
-        return {"items": [{"track": {**track(2), "duration_ms": 2000}}, {"track": None}], "next": None}
+    def current_user_saved_tracks(self, limit, offset=0):
+        return {
+            "items": [{"track": {**track(2 + offset), "duration_ms": 2000}}, {"track": None}],
+            "offset": offset,
+            "next": "more" if offset == 0 else None,
+        }
 
 
 def test_library_lists_playlists_and_albums_and_tolerates_an_old_login():
@@ -364,15 +376,23 @@ def test_library_lists_playlists_and_albums_and_tolerates_an_old_login():
         {"uri": "spotify:playlist:p", "name": "Mine", "image": None, "by": "Me"},
     ]
     assert lib["albums"] == [{"uri": "spotify:album:a", "name": "LP", "image": "small", "by": "A, B"}]
+    assert lib["playlists_next"] == 50 and lib["albums_next"] is None
+    assert SpotifyMusic(sp).library_page("playlists", 50) == {
+        "items": [{"uri": "spotify:playlist:q", "name": "Old", "image": None, "by": None}],
+        "next": None,
+    }
     sp.albums_forbidden = True  # token from before user-library-read was asked for: no albums, no Liked Songs
     lib = SpotifyMusic(sp).library()
     assert lib["albums"] is None and [p["name"] for p in lib["playlists"]] == ["Mine"]
 
 
 def test_liked_songs_tracks_and_address():
-    assert SpotifyMusic(LibrarySp()).context_tracks("spotify:user:me1:collection") == [
-        {"uri": "spotify:track:2", "name": "T2", "artists": "A", "duration_ms": 2000, "image": None}
-    ]
+    m = SpotifyMusic(LibrarySp())
+    assert m.context_tracks("spotify:user:me1:collection") == {
+        "tracks": [{"uri": "spotify:track:2", "name": "T2", "artists": "A", "duration_ms": 2000, "image": None}],
+        "next": 50,
+    }
+    assert m.context_tracks("spotify:user:me1:collection", 50)["next"] is None  # the last page
     assert re.match(CONTEXT_URI, "spotify:user:me1:collection")
     assert re.match(CONTEXT_URI, f"spotify:playlist:{PID}")
     assert not re.match(CONTEXT_URI, "spotify:user:me1:collection:x")
@@ -380,9 +400,10 @@ def test_liked_songs_tracks_and_address():
 
 def test_context_tracks_of_an_album_and_an_unlistable_playlist():
     m = SpotifyMusic(LibrarySp())
-    assert m.context_tracks("spotify:album:a") == [
-        {"uri": "spotify:track:1", "name": "T1", "artists": "A", "duration_ms": 1000, "image": None}
-    ]
+    assert m.context_tracks("spotify:album:a") == {
+        "tracks": [{"uri": "spotify:track:1", "name": "T1", "artists": "A", "duration_ms": 1000, "image": None}],
+        "next": None,  # albums and playlists come whole
+    }
     with pytest.raises(AppError) as e:
         SpotifyMusic(LibrarySp(forbidden=True)).context_tracks(f"spotify:playlist:{PID}")
     assert e.value.status == 403

@@ -1,15 +1,23 @@
-import { useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { AudioLines, ChevronLeft, Heart, Library, Play, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { api, type Body } from "../../shared/api/client";
 import { clock } from "../../shared/lib/clock";
 import { useStoredState } from "../../shared/lib/useStoredState";
-import { KEPT_LIBRARY, KEPT_TRACKS, keptQuery } from "./libraryCache";
+import { KEPT_LIBRARY, KEPT_TRACKS, kept, keptQuery } from "./libraryCache";
 import { Button, ErrorBox } from "../../shared/ui/ui";
 
 type Collection = { uri: string; name: string; image: string | null; by: string | null };
-// albums is null for a login from before saved albums were asked for.
-type LibraryData = { playlists: Array<Collection>; albums: Array<Collection> | null };
+// albums is null for a login from before saved albums were asked for. *_next: the offset of the next page, null at
+// the end.
+type LibraryData = {
+  playlists: Array<Collection>;
+  playlists_next: number | null;
+  albums: Array<Collection> | null;
+  albums_next: number | null;
+};
+type LibraryPage = { items: Array<Collection>; next: number | null };
+type TracksPage = { tracks: Array<LibraryTrack>; next: number | null };
 // image: the song's album cover in a playlist; null in an album, whose own cover is shown instead.
 type LibraryTrack = {
   uri: string;
@@ -20,6 +28,26 @@ type LibraryTrack = {
 };
 
 const LIBRARY_STALE_MS = 5 * 60_000;
+
+// The end of a list that has more: asks for the next page whenever it's in view (again after each page, if a short
+// page leaves it in view), and says so while one loads.
+function LoadMore({ onVisible, loading }: { onVisible: () => void; loading: boolean }) {
+  const ref = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    const end = ref.current;
+    if (!end) {
+      return;
+    }
+    const observer = new IntersectionObserver(([entry]) => entry.isIntersecting && onVisible());
+    observer.observe(end);
+    return () => observer.disconnect();
+  }, [onVisible]);
+  return (
+    <p ref={ref} className="py-2 text-center text-xs text-zinc-500">
+      {loading ? "Loading more…" : "\u00a0"}
+    </p>
+  );
+}
 
 function Row({ item, onClick }: { item: Collection; onClick: () => void }) {
   return (
@@ -48,13 +76,37 @@ function Row({ item, onClick }: { item: Collection; onClick: () => void }) {
 
 function Section({
   title,
-  items,
+  kind,
+  first,
+  next,
   onPick,
 }: {
   title: string;
-  items: Array<Collection>;
+  kind: "playlists" | "albums";
+  first: Array<Collection>;
+  next: number | null;
   onPick: (c: Collection) => void;
 }) {
+  // Pages after the first, asked for once the end of the list scrolls into view.
+  const [wanted, setWanted] = useState(false);
+  const more = useInfiniteQuery({
+    queryKey: ["library-more", kind, next],
+    queryFn: ({ pageParam }) =>
+      api<LibraryPage>(`/api/library/more?kind=${kind}&offset=${pageParam}`),
+    initialPageParam: next ?? 0,
+    getNextPageParam: (last) => last.next ?? undefined,
+    enabled: wanted && next !== null,
+    staleTime: LIBRARY_STALE_MS,
+  });
+  const items = [...first, ...(more.data?.pages.flatMap((p) => p.items) ?? [])];
+  const hasMore = next !== null && (more.data === undefined || more.hasNextPage);
+  const loadMore = () => {
+    if (!wanted) {
+      setWanted(true);
+    } else if (more.hasNextPage && !more.isFetching) {
+      void more.fetchNextPage();
+    }
+  };
   return (
     <div className="flex flex-col gap-1">
       {/* On a phone the Playlists | Albums switch names the list instead. */}
@@ -67,6 +119,8 @@ function Section({
         {items.map((c) => (
           <Row key={c.uri} item={c} onClick={() => onPick(c)} />
         ))}
+        {more.error && <ErrorBox message={more.error.message} />}
+        {hasMore && !more.error && <LoadMore onVisible={loadMore} loading={more.isFetching} />}
       </div>
     </div>
   );
@@ -88,15 +142,30 @@ function Tracks({
   onPlayed: () => void;
   currentTrackId: string | null;
 }) {
-  const tracks = useQuery({
+  // Liked Songs comes a page at a time as it scrolls; the first page is kept for the next reload ("pages:" sets
+  // these apart from songs lists kept whole before paging).
+  const firstPage = kept<TracksPage>(KEPT_TRACKS, `pages:${collection.uri}`);
+  const tracks = useInfiniteQuery({
     queryKey: ["library-tracks", collection.uri],
-    ...keptQuery(KEPT_TRACKS, collection.uri, () =>
-      api<{ tracks: Array<LibraryTrack> }>(
-        `/api/library/tracks?uri=${encodeURIComponent(collection.uri)}`,
-      ).then((d) => d.tracks),
-    ),
+    queryFn: async ({ pageParam }) => {
+      const page = await api<TracksPage>(
+        `/api/library/tracks?uri=${encodeURIComponent(collection.uri)}&offset=${pageParam}`,
+      );
+      if (pageParam === 0) {
+        firstPage.save(page);
+      }
+      return page;
+    },
+    initialPageParam: 0,
+    getNextPageParam: (last) => last.next ?? undefined,
+    initialData: () => {
+      const saved = firstPage.read();
+      return saved && { pages: [saved.data], pageParams: [0] };
+    },
+    initialDataUpdatedAt: () => firstPage.read()?.at,
     staleTime: LIBRARY_STALE_MS,
   });
+  const songs = tracks.data?.pages.flatMap((p) => p.tracks);
   const currentUri = currentTrackId && `spotify:track:${currentTrackId}`;
   // Bring the playing song into view inside the scrolling list, once per song (not on every re-render).
   const currentRow = useRef<HTMLButtonElement>(null);
@@ -155,9 +224,9 @@ function Tracks({
       </div>
       {tracks.isPending && <p className="text-zinc-400">Loading songs…</p>}
       {tracks.error && <ErrorBox message={tracks.error.message} />}
-      {tracks.data && (
+      {songs && (
         <ol className="flex flex-col">
-          {tracks.data.map((t, i) => {
+          {songs.map((t, i) => {
             const isCurrent = t.uri === currentUri;
             return (
               <li key={`${t.uri}-${i}`}>
@@ -201,6 +270,12 @@ function Tracks({
           })}
         </ol>
       )}
+      {tracks.hasNextPage && !tracks.error && (
+        <LoadMore
+          onVisible={() => !tracks.isFetching && void tracks.fetchNextPage()}
+          loading={tracks.isFetchingNextPage}
+        />
+      )}
     </div>
   );
 }
@@ -223,9 +298,10 @@ function LibraryBrowser({
   const [picked, setPicked] = useStoredState<Collection | null>("library-picked", null);
   // A phone shows one list at a time (side by side on a wider screen), so albums aren't below every playlist.
   const [tab, setTab] = useStoredState<"playlists" | "albums">("library-tab", "playlists");
+  // "paged": a library kept from before paging (without *_next) reads as nothing kept.
   const library = useQuery({
     queryKey: ["library"],
-    ...keptQuery(KEPT_LIBRARY, "library", () => api<LibraryData>("/api/library")),
+    ...keptQuery(KEPT_LIBRARY, "paged", () => api<LibraryData>("/api/library")),
     staleTime: LIBRARY_STALE_MS,
   });
   if (picked) {
@@ -269,11 +345,23 @@ function LibraryBrowser({
           </div>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className={tab === "playlists" ? "" : "max-sm:hidden"}>
-              <Section title="Playlists" items={library.data.playlists} onPick={setPicked} />
+              <Section
+                title="Playlists"
+                kind="playlists"
+                first={library.data.playlists}
+                next={library.data.playlists_next}
+                onPick={setPicked}
+              />
             </div>
             <div className={tab === "albums" ? "" : "max-sm:hidden"}>
               {library.data.albums ? (
-                <Section title="Albums" items={library.data.albums} onPick={setPicked} />
+                <Section
+                  title="Albums"
+                  kind="albums"
+                  first={library.data.albums}
+                  next={library.data.albums_next}
+                  onPick={setPicked}
+                />
               ) : (
                 <p className="text-zinc-400">Log out and in again to see your saved albums.</p>
               )}
