@@ -268,7 +268,20 @@ class SpotifyMusic:
     def play_in_context(self, context_uri: str, track_uri: str | None = None):
         """Start an album or playlist, at a track if given, so it plays on after it."""
         offset = {"uri": track_uri} if track_uri else None
-        self._call(self.sp.start_playback, context_uri=context_uri, offset=offset)
+        try:
+            self.sp.start_playback(context_uri=context_uri, offset=offset)
+        except spotipy.SpotifyException as e:
+            if e.http_status != 404:  # 404: no device is active, so Spotify doesn't know where to play
+                raise AppError(502, f"Spotify error: {e.msg}") from e
+            devices = [d for d in self._call(self.sp.devices)["devices"] if d.get("id") and not d.get("is_restricted")]
+            if len(devices) != 1:  # several: playing on a guessed one could start the wrong speaker
+                raise AppError(
+                    409,
+                    "No speaker is playing. Pick one with the speaker button, or open Spotify on one, then try again.",
+                ) from e
+            self._call(self.sp.start_playback, device_id=devices[0]["id"], context_uri=context_uri, offset=offset)
+        except SPOTIFY_ERRORS as e:
+            raise AppError(502, f"Spotify error: {e}") from e
         self._changed()
 
     def library(self) -> dict:

@@ -379,3 +379,24 @@ def test_previous_on_the_first_song_restarts_it():
     sp = FirstSongSp()
     SpotifyMusic(sp).skip(forward=False)
     assert sp.seeks == [0]
+
+
+class NoActiveSp(FakeSp):
+    """Spotify with no active device: playback without a device_id has nowhere to go."""
+
+    def start_playback(self, device_id=None, uris=None, context_uri=None, offset=None):
+        if device_id is None:
+            raise spotipy.SpotifyException(404, -1, "Player command failed: No active device found")
+        self.device_used, self.offset = device_id, offset
+
+
+def test_play_in_context_with_no_active_device():
+    sp = NoActiveSp()
+    sp.devs = [FakeSp.devs[1], FakeSp.devs[2]]  # one usable speaker (the TV is restricted): play there
+    SpotifyMusic(sp).play_in_context("spotify:album:a", "spotify:track:t")
+    assert sp.device_used == "pi" and sp.offset == {"uri": "spotify:track:t"}
+
+    sp.devs = FakeSp.devs  # two usable: don't guess
+    with pytest.raises(AppError) as e:
+        SpotifyMusic(sp).play_in_context("spotify:album:a")
+    assert e.value.status == 409 and "speaker" in e.value.detail
