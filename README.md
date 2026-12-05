@@ -23,11 +23,12 @@ this song better, or are they one more thing to look at?
 - **Hosts** log in with Spotify on the home page. While the Spotify app is in development mode, only accounts added
   in the Spotify dashboard (User Management) can log in, which makes that list the allow-list: to let someone host,
   the app's owner adds their name and their Spotify account's email there (see Setup for the limits). Anyone else
-  can host with a Spotify app of their own: under **Not invited? Use your own Spotify app** on the home page, they
-  create an app in the dashboard (redirect URI `<this site>/api/callback`, Web API ticked; it needs Premium, like
-  playback does) and paste its Client ID. As the owner of that app they need no place on anyone's list, and their
-  requests count against their own app's quota, the way [Spotifast](https://github.com/crmne/spotifast) does it.
-  Each host plays on their own account and speakers, and stays logged in for 30 days. The account bar at the top shows who is logged in.
+  can host with a Spotify app of their own (see below). Each host plays on their own account and speakers, and stays
+  logged in for 30 days. The account bar at the top shows who is logged in.
+- **Your own Spotify app**, for hosts not on the list: **Not on the list?** on the home page links to Spotify's Create
+  app form, shows the redirect URI to add (`<this site>/api/callback`, tick **Web API**) and takes the app's Client ID.
+  They need no place on anyone's list and use their own app's quota, like
+  [Spotifast](https://github.com/crmne/spotifast). The usual login button switches them back to this site's app.
 - **Rooms**: a host creates a room and shares its link (`#/r/<code>`). One room per host: **New room** ends the old
   one, and its link stops working.
 - **Players** open the link and join with a name. No Spotify account, no login, nothing to add in the dashboard.
@@ -180,6 +181,9 @@ tunnel (`ssh -L 8765:localhost:8765 <host>`, then open http://127.0.0.1:8765).
   the older scope list only (spotipy drops a token missing a scope it expects, then prompts on stdin).
 - **Previous** on the first song of an album or playlist restarts it: Spotify refuses "previous" there (403), where
   its own app restarts the song.
+- Playing from the library when no device is active (nothing has played lately) has nowhere to go: Spotify answers
+  404 "No active device found". The app then plays on the only available speaker, or, with several, asks you to pick
+  one with the speaker button rather than guess.
 - For playlists you own or collaborate on, the backend reads every track and picks one at random.
   Spotify doesn't let other apps read the tracks of anyone else's playlist, so for those it turns
   shuffle on and starts the playlist on the chosen speaker, and Spotify chooses the track.
@@ -260,7 +264,7 @@ tunnel (`ssh -L 8765:localhost:8765 <host>`, then open http://127.0.0.1:8765).
   - `widgets/`: page blocks such as `account-bar`, `round`, `scoreboard`, `player-bar`, `lyrics`, `song-info`,
     `artist-info`.
   - `features/`: user actions: `join-game`, `share-room`, `pick-device`, `pick-from-library`, `explain-genre`,
-    `play-original`.
+    `play-original`, `login-own-app`.
   - `entities/`: `host` (`useMe`), `game` (state, points, `useGame`), `song` and `artist` (types and their
     queries).
   - `shared/`: the API client, `useStoredState` (state kept in the browser: folded cards, lyrics offset, Lines /
