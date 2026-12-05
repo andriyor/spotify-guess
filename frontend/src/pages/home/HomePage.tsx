@@ -98,7 +98,7 @@ export function HomePage() {
       {me.error && <ErrorBox message={me.error.message} />}
       {newRoom.error && <ErrorBox message={newRoom.error.message} />}
 
-      <div className="grid gap-5 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <Section
           icon={AudioLines}
           title="Now playing"
