@@ -56,9 +56,13 @@ is open, and their Spotify app shows the song title, so a speaker keeps the answ
 Rooms and games live in memory, so restarting the container ends every room: hosts stay logged in, but create a new
 room and share the new link.
 
-**Now playing** (hosts only) follows whatever the host's Spotify plays, on any device: play/pause, skip, seek,
-moving playback to another Connect device, and starting a song from the host's playlists or saved albums (the
-library button beside the speaker's; it opens on the last playlist or album picked, with the song playing marked).
+**Now playing** (hosts only) follows whatever the host's Spotify plays, on any device: play/pause, skip, seek, the
+speaker's volume (a slider, since a web page can't hear a phone's volume buttons; hidden for speakers that don't take
+volume from the Web API), moving playback to another Connect device, and starting a song from the host's library.
+The library button beside the speaker's opens Liked Songs, playlists and saved albums: full screen on a phone, with a
+Playlists | Albums switch, and a panel with both side by side on a wider screen. It opens on the last playlist or
+album picked, with the song playing marked; long lists load 50 more as you scroll, and the first page of each shows
+at once after a reload (kept in the browser for 5 minutes, then refreshed behind it; logging out forgets it).
 Starting music from the Spotify app works just as well; the tab follows it either way. When playback has been paused
 long enough for Spotify to drop it, the last song stays on screen and play resumes it. It shows synced lyrics from [LRCLIB](https://lrclib.net) and, with a
 Genius token, the Genius explanations of each line next to it as the line plays. While the host's room has a round on,
@@ -175,15 +179,21 @@ tunnel (`ssh -L 8765:localhost:8765 <host>`, then open http://127.0.0.1:8765).
 ## Notes
 
 - The library lists the songs only of playlists you own or collaborate on (the same Spotify rule as above); any
-  other playlist shows a message and its **Play** button starts it from the top. Saved albums need the
+  other playlist shows a message and its **Play** button starts it from the top. Spotify's own playlists (Discover
+  Weekly, Daily Mix, Release Radar, editorial ones) don't show at all: Spotify leaves them out of the playlist list
+  for apps in development mode since late 2024, so its count can be higher than the rows shown.
+- Liked Songs isn't a playlist to the Web API. The library adds it (with the saved albums' scope) and plays it from a
+  chosen song through the undocumented `spotify:user:<id>:collection` context, which works as of December 2026;
+  its songs come 50 at a time, newest first. Saved albums need the
   `user-library-read` scope, asked for at login since the library was added: a host who logged in before sees only
   playlists until they log out and in again. Earlier logins keep working because saved tokens are checked against
   the older scope list only (spotipy drops a token missing a scope it expects, then prompts on stdin).
 - **Previous** on the first song of an album or playlist restarts it: Spotify refuses "previous" there (403), where
   its own app restarts the song.
-- Playing from the library when no device is active (nothing has played lately) has nowhere to go: Spotify answers
-  404 "No active device found". The app then plays on the only available speaker, or, with several, asks you to pick
-  one with the speaker button rather than guess.
+- Playing when no device is active (nothing has played lately) has nowhere to go: Spotify answers 404 "No active
+  device found", and picking a speaker then is accepted but doesn't make it active. So play/pause, resuming the last
+  song and playing from the library use the speaker picked last in Now playing, else the only available speaker,
+  or, with several, ask you to pick one rather than guess. The log notes each time this happens.
 - For playlists you own or collaborate on, the backend reads every track and picks one at random.
   Spotify doesn't let other apps read the tracks of anyone else's playlist, so for those it turns
   shuffle on and starts the playlist on the chosen speaker, and Spotify chooses the track.
@@ -297,6 +307,10 @@ Known shortcuts, roughly worst first:
 - **Rooms end on restart.** Rooms and games are in memory: a deploy ends every room and its link. Hosts stay logged in.
 - **All hosts share one Spotify app.** Its rate limit covers every host together, and development mode caps how many
   users can be added; going past that needs Spotify's extended quota review, which also forbids games (see below).
+- **The speaker picked in Now playing is kept in memory only,** so after a restart the no-active-device fallback
+  (see Notes) has none until the host picks one again.
+- **Liked Songs plays through an undocumented context.** If Spotify drops `spotify:user:<id>:collection`, playing
+  from it fails with a Spotify error; sending its songs as a list would be the fallback.
 - **Sessions can't be listed or revoked per host,** only by logging out on that browser, or by deleting the token
   file (which ends the host until they log in again).
 
@@ -394,8 +408,10 @@ for private use with your own account; don't run it publicly or for a business.
 ### Now playing
 
 - [x] Seek: tap a lyric line or the progress bar to jump there.
-- [ ] Volume, shuffle and repeat controls, and a view of the queue.
-- [x] Start something from the tab: pick a song from one of your playlists or saved albums.
+- [x] Volume: a slider for the speaker.
+- [ ] Shuffle and repeat controls, and a view of the queue.
+- [x] Start something from the tab: pick a song from Liked Songs, your playlists or saved albums.
+- [ ] Play a playlist or album from a pasted Spotify link, for Spotify's own playlists the library can't list.
 - [ ] Search Spotify from the tab, to start a song that isn't in your library.
 - [ ] A timing offset per song, for LRCLIB lyrics that run early or late.
 - [ ] Word-by-word highlighting where LRCLIB has enhanced (per-word) timings.
