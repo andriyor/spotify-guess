@@ -299,6 +299,23 @@ tunnel (`ssh -L 8765:localhost:8765 <host>`, then open http://127.0.0.1:8765).
   - `pydantic-settings`: four environment values don't need it.
 - **A domain for the login.** Spotify allows plain-http redirects only to `127.0.0.1`; the Cloudflare tunnel gives
   the Pi an https address, so hosts log in from any device.
+- **The Web API only, not Spotify's private protocol** (looked into in December 2026). Spotify's own playlists
+  (Discover Weekly, Daily Mix, editorial) are hidden from development-mode apps, and its client protocol isn't:
+  - [Spotifast](https://github.com/crmne/spotifast), a desktop client, signs in through librespot as a Spotify
+    player and reads the playlist list, playlists and "Made for you" over the protocol Spotify's own apps use
+    (`src/session_reads.rs`), with no app quota and nothing hidden. A Web API token doesn't open those endpoints;
+    they need a client session (an internal "login5" token and a client token).
+  - [go-librespot](https://github.com/devgianlu/go-librespot) serves the same reads from its local HTTP API (since at
+    least v0.10.7): `/library/playlists` (Spotify-owned included), `/library/albums`, `/library/liked`,
+    `/context/tracks` (needs metadata on), search and playback. raspotify (librespot) has no such API.
+  - One go-librespot is one account. Several hosts would mean one instance each, signed in with a spotify.com/pair
+    code (`GET /auth/code`), each storing a full reusable login and showing a silent extra speaker in that host's
+    device list, and the private protocol used on other people's behalf, against Spotify's developer terms.
+  - Music Assistant on the Pi bundles go-librespot but runs its speakers on Soloist, Spotify's official Connect
+    engine, which has no library API. Switched to go-librespot, its API would still bind to `127.0.0.1` on a
+    random port, follow whoever connected last, and leave metadata off.
+  - So the app stays on the Web API. Options kept open: play a pasted Spotify link (TODO), or a dedicated
+    go-librespot for the owner's account only, as an extra library source, at the cost of a phantom speaker.
 
 ## Tech debt
 
