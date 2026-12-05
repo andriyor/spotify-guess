@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { LogOut } from "lucide-react";
 import { ME_KEY, type Me } from "../../entities/host/queries";
+import { forgetLibrary } from "../../features/pick-from-library/libraryCache";
 import { api } from "../../shared/api/client";
 import { Avatar } from "../../shared/ui/ui";
 
@@ -10,6 +11,9 @@ export function AccountBar({ host }: { host: Me }) {
   const logout = useMutation({
     mutationFn: () => api("/api/logout", {}),
     onSuccess: async () => {
+      forgetLibrary();
+      queryClient.removeQueries({ queryKey: ["library"] });
+      queryClient.removeQueries({ queryKey: ["library-tracks"] });
       await queryClient.invalidateQueries({ queryKey: ME_KEY });
       location.hash = "";
     },

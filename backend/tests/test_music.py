@@ -1,7 +1,10 @@
+import re
+
 import pytest
 import spotipy
 
 from app.errors import AppError
+from app.schemas import CONTEXT_URI
 from app.services import music
 from app.services.music import SpotifyMusic
 
@@ -346,14 +349,33 @@ class LibrarySp(FakeSp):
     def album_tracks(self, album_id, limit):
         return {"items": [{**track(1), "duration_ms": 1000}], "next": None}
 
+    def me(self):
+        return {"id": "me1"}
+
+    def current_user_saved_tracks(self, limit):
+        return {"items": [{"track": {**track(2), "duration_ms": 2000}}, {"track": None}], "next": None}
+
 
 def test_library_lists_playlists_and_albums_and_tolerates_an_old_login():
     sp = LibrarySp()
     lib = SpotifyMusic(sp).library()
-    assert lib["playlists"] == [{"uri": "spotify:playlist:p", "name": "Mine", "image": None, "by": "Me"}]
+    assert lib["playlists"] == [
+        {"uri": "spotify:user:me1:collection", "name": "Liked Songs", "image": None, "by": None},
+        {"uri": "spotify:playlist:p", "name": "Mine", "image": None, "by": "Me"},
+    ]
     assert lib["albums"] == [{"uri": "spotify:album:a", "name": "LP", "image": "small", "by": "A, B"}]
-    sp.albums_forbidden = True  # token from before user-library-read was asked for
-    assert SpotifyMusic(sp).library()["albums"] is None
+    sp.albums_forbidden = True  # token from before user-library-read was asked for: no albums, no Liked Songs
+    lib = SpotifyMusic(sp).library()
+    assert lib["albums"] is None and [p["name"] for p in lib["playlists"]] == ["Mine"]
+
+
+def test_liked_songs_tracks_and_address():
+    assert SpotifyMusic(LibrarySp()).context_tracks("spotify:user:me1:collection") == [
+        {"uri": "spotify:track:2", "name": "T2", "artists": "A", "duration_ms": 2000, "image": None}
+    ]
+    assert re.match(CONTEXT_URI, "spotify:user:me1:collection")
+    assert re.match(CONTEXT_URI, f"spotify:playlist:{PID}")
+    assert not re.match(CONTEXT_URI, "spotify:user:me1:collection:x")
 
 
 def test_context_tracks_of_an_album_and_an_unlistable_playlist():

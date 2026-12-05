@@ -16,6 +16,9 @@ from app.services.text import clean_title, normalize
 
 log = logging.getLogger(__name__)
 
+LIKED = "Liked Songs"
+LIKED_MAX = 500
+
 # Every open Now playing page polls; within this window they all share one Spotify request.
 NOW_PLAYING_TTL_S = 2.0
 
@@ -160,6 +163,15 @@ class SpotifyMusic:
             items += page["items"]
             page = self.sp.next(page) if page.get("next") else None
         return items
+
+    def _liked_tracks(self) -> list[dict]:
+        """The newest Liked Songs, newest first."""
+        # shortcut: the newest LIKED_MAX only, as each 50 is a request; page further if someone wants the oldest.
+        page, items = self.sp.current_user_saved_tracks(limit=50), []
+        while page and len(items) < LIKED_MAX:
+            items += [it["track"] for it in page["items"] if it.get("track")]
+            page = self.sp.next(page) if page.get("next") else None
+        return items[:LIKED_MAX]
 
     def _playlist_tracks(self, playlist_id: str) -> list[dict]:
         """A playlist's playable songs; raises SpotifyException 403/404 for playlists Spotify won't list."""
@@ -316,8 +328,23 @@ class SpotifyMusic:
             albums = None  # logged in before saved albums were asked for: shown after the next login
         except SPOTIFY_ERRORS as e:
             raise AppError(502, f"Spotify error: {e}") from e
+        # Liked Songs isn't among the playlists; it needs the same scope as saved albums, so it shows when they do.
+        # Its address is undocumented but plays from a chosen song (checked 2026-12).
+        liked = (
+            [
+                {
+                    "uri": f"spotify:user:{self._call(self.sp.me)['id']}:collection",
+                    "name": LIKED,
+                    "image": None,
+                    "by": None,
+                }
+            ]
+            if albums is not None
+            else []
+        )
         return {
-            "playlists": [
+            "playlists": liked
+            + [
                 {
                     "uri": p["uri"],
                     "name": p["name"],
@@ -340,10 +367,15 @@ class SpotifyMusic:
         }
 
     def context_tracks(self, context_uri: str) -> list[dict]:
-        """The songs of an album or playlist, in order."""
-        kind, cid = context_uri.split(":")[1:]
+        """The songs of an album, a playlist or Liked Songs, in order."""
+        kind, cid = context_uri.split(":")[1:3]
         try:
-            found = self._pages(self.sp.album_tracks(cid, limit=50)) if kind == "album" else self._playlist_tracks(cid)
+            if context_uri.endswith(":collection"):
+                found = self._liked_tracks()
+            elif kind == "album":
+                found = self._pages(self.sp.album_tracks(cid, limit=50))
+            else:
+                found = self._playlist_tracks(cid)
         except spotipy.SpotifyException as e:
             if e.http_status in (403, 404):
                 # Spotify lists the songs only of playlists you own or collaborate on; the playlist still plays.

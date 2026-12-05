@@ -33,7 +33,8 @@ class TransferRequest(BaseModel):
     device_id: str
 
 
-CONTEXT_URI = r"^spotify:(album|playlist):[A-Za-z0-9]{22}$"
+# An album, a playlist, or the user's Liked Songs (spotify:user:<id>:collection).
+CONTEXT_URI = r"^spotify:((album|playlist):[A-Za-z0-9]{22}|user:[\w.-]{1,64}:collection)$"
 
 
 class PlayInContextRequest(BaseModel):

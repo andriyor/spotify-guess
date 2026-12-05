@@ -1,9 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
-import { AudioLines, ChevronLeft, Library, Play, X } from "lucide-react";
+import { AudioLines, ChevronLeft, Heart, Library, Play, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { api, type Body } from "../../shared/api/client";
 import { clock } from "../../shared/lib/clock";
 import { useStoredState } from "../../shared/lib/useStoredState";
+import { KEPT_LIBRARY, KEPT_TRACKS, keptQuery } from "./libraryCache";
 import { Button, ErrorBox } from "../../shared/ui/ui";
 
 type Collection = { uri: string; name: string; image: string | null; by: string | null };
@@ -29,6 +30,11 @@ function Row({ item, onClick }: { item: Collection; onClick: () => void }) {
     >
       {item.image ? (
         <img src={item.image} alt="" className="size-10 shrink-0 rounded-lg object-cover" />
+      ) : item.uri.endsWith(":collection") ? (
+        // Liked Songs has no cover from Spotify.
+        <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-linear-to-br from-fuchsia-500 to-emerald-400 text-white">
+          <Heart className="size-4" fill="currentColor" />
+        </span>
       ) : (
         <span className="size-10 shrink-0 rounded-lg bg-white/5" />
       )}
@@ -84,10 +90,11 @@ function Tracks({
 }) {
   const tracks = useQuery({
     queryKey: ["library-tracks", collection.uri],
-    queryFn: () =>
+    ...keptQuery(KEPT_TRACKS, collection.uri, () =>
       api<{ tracks: Array<LibraryTrack> }>(
         `/api/library/tracks?uri=${encodeURIComponent(collection.uri)}`,
       ).then((d) => d.tracks),
+    ),
     staleTime: LIBRARY_STALE_MS,
   });
   const currentUri = currentTrackId && `spotify:track:${currentTrackId}`;
@@ -218,7 +225,7 @@ function LibraryBrowser({
   const [tab, setTab] = useStoredState<"playlists" | "albums">("library-tab", "playlists");
   const library = useQuery({
     queryKey: ["library"],
-    queryFn: () => api<LibraryData>("/api/library"),
+    ...keptQuery(KEPT_LIBRARY, "library", () => api<LibraryData>("/api/library")),
     staleTime: LIBRARY_STALE_MS,
   });
   if (picked) {
