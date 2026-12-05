@@ -43,3 +43,7 @@ class PlayInContextRequest(BaseModel):
 
 class SeekRequest(BaseModel):
     position_ms: int = Field(ge=0)
+
+
+class VolumeRequest(BaseModel):
+    volume_percent: int = Field(ge=0, le=100)

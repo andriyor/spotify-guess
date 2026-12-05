@@ -13,7 +13,7 @@ from app.dependencies import (
     LyricsDep,
     MusicBrainzDep,
 )
-from app.schemas import CONTEXT_URI, PlayInContextRequest, SeekRequest, TransferRequest
+from app.schemas import CONTEXT_URI, PlayInContextRequest, SeekRequest, TransferRequest, VolumeRequest
 
 router = APIRouter(prefix="/api", tags=["now playing"])
 
@@ -110,6 +110,12 @@ def player(action: Literal["play-pause", "next", "previous"], host: HostBetweenR
 @router.post("/seek")
 def seek(req: SeekRequest, host: HostBetweenRounds):
     host.music.seek(req.position_ms)
+    return {"ok": True}
+
+
+@router.post("/volume")
+def volume(req: VolumeRequest, host: HostBetweenRounds):
+    host.music.set_volume(req.volume_percent)
     return {"ok": True}
 
 

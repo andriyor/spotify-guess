@@ -15,7 +15,8 @@ export type NowPlayingState =
       hidden: false;
       is_playing: boolean;
       progress_ms: number;
-      device: { id: string; name: string } | null;
+      // volume_percent: null where the speaker doesn't take volume from the Web API.
+      device: { id: string; name: string; volume_percent: number | null } | null;
       track: NowPlayingTrack | null;
     };
 

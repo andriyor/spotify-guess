@@ -34,12 +34,16 @@ function expected(cur: Playing, receivedAt: number, path: string, body: Body): P
       return { ...cur, is_playing: true, progress_ms: 0 };
     case "/api/seek":
       return { ...cur, progress_ms: Number(body.position_ms) };
+    case "/api/volume":
+      return cur.device
+        ? { ...cur, device: { ...cur.device, volume_percent: Number(body.volume_percent) } }
+        : cur;
     default:
       return cur;
   }
 }
 
-// Play/pause, skip, seek and transfer: each shows its effect at once and is undone if Spotify refuses it.
+// Play/pause, skip, seek, volume and transfer: each shows its effect at once and is undone if Spotify refuses it.
 export function usePlayerControl() {
   const queryClient = useQueryClient();
   // One refresh after a burst of taps, not one per tap.

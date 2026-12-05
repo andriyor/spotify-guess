@@ -235,7 +235,13 @@ class SpotifyMusic:
         result = {
             "is_playing": bool(p.get("is_playing")),
             "progress_ms": p.get("progress_ms") or 0,
-            "device": {"id": device["id"], "name": device["name"], "type": device.get("type", "")}
+            "device": {
+                "id": device["id"],
+                "name": device["name"],
+                "type": device.get("type", ""),
+                # None where the speaker doesn't take volume from the Web API, so no slider shows.
+                "volume_percent": device.get("volume_percent") if device.get("supports_volume") else None,
+            }
             if device.get("id")
             else None,
             "track": item
@@ -409,6 +415,10 @@ class SpotifyMusic:
 
     def seek(self, position_ms: int):
         self._call(self.sp.seek_track, position_ms)
+        self._changed()
+
+    def set_volume(self, percent: int):
+        self._call(self.sp.volume, percent)
         self._changed()
 
     def transfer(self, device_id: str):

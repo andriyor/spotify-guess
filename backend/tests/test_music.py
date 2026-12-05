@@ -158,8 +158,10 @@ def test_now_playing_track():
     assert (
         np["track"]["artists"] == ["A", "B"]
         and np["progress_ms"] == 1234
-        and np["device"] == {"id": "pi", "name": "Pi", "type": ""}
+        and np["device"] == {"id": "pi", "name": "Pi", "type": "", "volume_percent": None}  # no volume support
     )
+    speaker = {"id": "pi", "name": "Pi", "volume_percent": 40, "supports_volume": True}
+    assert SpotifyMusic(PlaybackSp({"device": speaker})).now_playing()["device"]["volume_percent"] == 40
 
 
 def test_now_playing_podcast_or_nothing_has_no_track():

@@ -1,4 +1,15 @@
-import { Calendar, Disc3, Pause, Play, SkipBack, SkipForward, UserRound } from "lucide-react";
+import {
+  Calendar,
+  Disc3,
+  Pause,
+  Play,
+  SkipBack,
+  SkipForward,
+  UserRound,
+  Volume1,
+  Volume2,
+  VolumeX,
+} from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { NowPlayingState } from "../../entities/song/model";
 import type { Body } from "../../shared/api/client";
@@ -75,6 +86,18 @@ export function PlayerBar({
     onSeek(dragMs);
     setDragMs(null);
   }
+
+  // The same for the volume slider: one request on release, not one per step of the drag.
+  const [dragVolume, setDragVolume] = useState<number | null>(null);
+  function commitVolume() {
+    if (dragVolume === null) {
+      return;
+    }
+    void onAct("/api/volume", { volume_percent: dragVolume });
+    setDragVolume(null);
+  }
+  const volume = dragVolume ?? shown?.device?.volume_percent ?? null;
+  const VolumeIcon = volume === 0 ? VolumeX : volume !== null && volume < 50 ? Volume1 : Volume2;
 
   const controls = (size: string) =>
     shown && (
@@ -196,6 +219,29 @@ export function PlayerBar({
               className="h-1 flex-1 cursor-pointer accent-emerald-400"
             />
             <span>{clock(track.duration_ms)}</span>
+          </div>
+        )}
+
+        {/* The speaker's volume; a web page can't hear the phone's volume buttons, so this stands in for them. */}
+        {volume !== null && (
+          <div className="flex items-center gap-2 text-xs text-zinc-500 tabular-nums">
+            <VolumeIcon className="size-4 shrink-0" aria-hidden="true" />
+            <input
+              type="range"
+              min={0}
+              max={100}
+              step={1}
+              value={volume}
+              disabled={busy}
+              aria-label="Speaker volume"
+              aria-valuetext={`${volume}%`}
+              onChange={(e) => setDragVolume(Number(e.target.value))}
+              onPointerUp={commitVolume}
+              onKeyUp={commitVolume}
+              onBlur={commitVolume}
+              className="h-1 flex-1 cursor-pointer accent-emerald-400"
+            />
+            <span className="w-8 text-right">{volume}%</span>
           </div>
         )}
 
