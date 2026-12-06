@@ -1,5 +1,5 @@
-import { Settings2, X } from "lucide-react";
-import { useRef } from "react";
+import { X } from "lucide-react";
+import type { RefObject } from "react";
 import { type InfoSettings, useInfoSettings } from "../../shared/lib/infoSettings";
 
 // User-facing: what each shows and what turning it off changes. Ordered by how much each slows a new song: cover
@@ -70,22 +70,17 @@ function ImpactMeter({ impact }: { impact: Impact }) {
   );
 }
 
-// A gear beside Log out: which optional facts Now playing shows; one switched off isn't requested at all.
-export function InfoSettingsButton() {
-  const dialog = useRef<HTMLDialogElement>(null);
+// Which optional facts Now playing shows; one switched off isn't requested at all. Opened from the account menu
+// with dialogRef.current.showModal().
+export function InfoSettingsDialog({
+  dialogRef,
+}: {
+  dialogRef: RefObject<HTMLDialogElement | null>;
+}) {
+  const dialog = dialogRef;
   const [settings, set] = useInfoSettings();
   return (
     <>
-      <button
-        type="button"
-        aria-haspopup="dialog"
-        title="What to show"
-        aria-label="What to show"
-        onClick={() => dialog.current?.showModal()}
-        className="grid size-8 shrink-0 place-items-center rounded-full text-zinc-400 transition hover:bg-white/10 hover:text-white"
-      >
-        <Settings2 className="size-4" />
-      </button>
       {/* A modal <dialog>: Escape or a tap outside closes it. */}
       <dialog
         ref={dialog}
