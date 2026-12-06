@@ -1,0 +1,2 @@
+# macOS Finder files, anywhere in the repo (backend/ and frontend/ keep their own .gitignore)
+.DS_Store
