@@ -12,6 +12,7 @@ from app.dependencies import (
     HostBetweenRounds,
     LyricsDep,
     MusicBrainzDep,
+    TempoDep,
 )
 from app.schemas import (
     CONTEXT_URI,
@@ -21,6 +22,7 @@ from app.schemas import (
     TransferRequest,
     VolumeRequest,
 )
+from app.services.cache import MISS
 
 router = APIRouter(prefix="/api", tags=["now playing"])
 
@@ -58,6 +60,19 @@ def get_original(track_id: str, host: HostBetweenRounds):
     """The song's first studio release, when a compilation or later edition is playing; null otherwise."""
     check_track_id(track_id)
     return {"original": host.music.original(track_id)}
+
+
+@router.get("/tempo")
+def get_tempo(track_id: str, host: HostBetweenRounds, tempo: TempoDep):
+    """The song's BPM from Deezer; null when Deezer doesn't have the song or hasn't analysed it."""
+    check_track_id(track_id)
+    if (hit := tempo.cache.get(track_id)) is not MISS:
+        return {"bpm": hit}
+    t = host.music.track(track_id)
+    try:
+        return {"bpm": tempo.get(track_id, t["artists"], t["name"], t["duration_ms"])}
+    except requests.RequestException, ValueError:
+        raise HTTPException(502, "Deezer didn't answer, try again") from None
 
 
 @router.get("/find")

@@ -1,6 +1,7 @@
 import {
   Calendar,
   Disc3,
+  Metronome,
   Pause,
   Play,
   SkipBack,
@@ -33,6 +34,7 @@ const ICONS = {
   artist: UserRound,
   album: Disc3,
   year: Calendar,
+  tempo: Metronome,
 };
 const FILLED = new Set(["previous", "next", "play", "pause"]);
 
@@ -51,6 +53,8 @@ type Props = {
   genresFrom: "album" | "artist" | null;
   // The first release when Genius knows an earlier one than the edition playing.
   released: { date: string | null; year: string } | null;
+  // Beats per minute from Deezer; null when unknown.
+  bpm: number | null;
   busy: boolean;
   onAct: (path: string, body?: Body) => Promise<boolean>;
   onSeek: (ms: number) => void;
@@ -63,6 +67,7 @@ export function PlayerBar({
   genres,
   genresFrom,
   released,
+  bpm,
   busy,
   onAct,
   onSeek,
@@ -189,6 +194,16 @@ export function PlayerBar({
                         <span className="text-zinc-500"> · edition {track.year}</span>
                       )}
                     </dd>
+                  </div>
+                )}
+                {bpm && (
+                  <div
+                    title="Tempo, measured by Deezer: now and then double or half the beat you feel"
+                    className="flex shrink-0 items-center gap-1 text-zinc-400 tabular-nums"
+                  >
+                    <dt className="sr-only">Tempo</dt>
+                    <Icon name="tempo" className="size-3.5 text-zinc-500" />
+                    <dd>{Math.round(bpm)} BPM</dd>
                   </div>
                 )}
               </dl>

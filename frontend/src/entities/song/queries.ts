@@ -93,6 +93,15 @@ export const useLyrics = (trackId: string | null) =>
     staleTime: Infinity,
   });
 
+// The song's BPM (Deezer); null when Deezer doesn't have the song or hasn't measured it.
+export const useTempo = (trackId: string | null) =>
+  useQuery({
+    queryKey: ["tempo", trackId],
+    queryFn: () => api<{ bpm: number | null }>(`/api/tempo?track_id=${trackId}`).then((d) => d.bpm),
+    enabled: trackId !== null,
+    staleTime: Infinity,
+  });
+
 export type OriginalVersion = {
   name: string;
   album: string;

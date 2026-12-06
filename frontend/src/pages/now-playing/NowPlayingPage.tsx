@@ -12,7 +12,7 @@ import { useEffect, useEffectEvent, useState } from "react";
 import type { ArtistInfo } from "../../entities/artist/model";
 import { type AlbumLinks, useArtist, useGenres } from "../../entities/artist/queries";
 import type { LyricsData } from "../../entities/song/model";
-import { useLyrics, useNowPlaying, usePlayerControl } from "../../entities/song/queries";
+import { useLyrics, useNowPlaying, usePlayerControl, useTempo } from "../../entities/song/queries";
 import { LibraryInline } from "../../features/pick-from-library/LibraryPicker";
 import { useStoredState } from "../../shared/lib/useStoredState";
 import { SourceLink } from "../../shared/ui/SourceLink";
@@ -62,6 +62,7 @@ export function NowPlayingPage() {
     info.genres ? (track?.artists[0] ?? null) : null,
     info.genres ? (track?.album ?? null) : null,
   );
+  const tempo = useTempo(info.tempo ? (track?.id ?? null) : null);
   const shownArtist = artist.data ?? null;
   const shownGenres = genres.data?.genres ?? [];
   const genresFrom = genres.data?.from ?? null;
@@ -120,6 +121,7 @@ export function NowPlayingPage() {
           genres={np.hidden ? [] : shownGenres}
           genresFrom={genresFrom}
           released={released}
+          bpm={np.hidden ? null : (tempo.data ?? null)}
           busy={action.isPending}
           onAct={act}
           onSeek={(ms) => void seek(ms)}

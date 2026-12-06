@@ -49,6 +49,13 @@ const OPTIONS: Array<{
     from: "Spotify",
     impact: 1,
   },
+  {
+    key: "tempo",
+    label: "Tempo",
+    note: "The song's beats per minute. Deezer measures it, so now and then it's double or half the beat you feel.",
+    from: "Deezer",
+    impact: 1,
+  },
 ];
 
 // Three small bars, filled up to the impact, beside its words for screen readers and a quick read.

@@ -13,6 +13,7 @@ from app.services.artists import GenreInfo, MusicBrainz
 from app.services.cache import Store
 from app.services.hosts import Hosts
 from app.services.lyrics import Lyrics
+from app.services.tempo import Tempo
 
 
 @asynccontextmanager
@@ -27,6 +28,7 @@ async def lifespan(app: FastAPI):
     app.state.lyrics = Lyrics(settings.genius_token, store=store)
     app.state.musicbrainz = MusicBrainz(store=store)
     app.state.genre_info = GenreInfo(store=store)
+    app.state.tempo = Tempo(store=store)
     yield
 
 

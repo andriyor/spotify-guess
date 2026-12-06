@@ -8,6 +8,7 @@ from app.config import Settings
 from app.services.artists import GenreInfo, MusicBrainz
 from app.services.hosts import Host, Hosts, Room
 from app.services.lyrics import Lyrics
+from app.services.tempo import Tempo
 
 
 def get_settings(request: Request) -> Settings:
@@ -30,11 +31,16 @@ def get_genre_info(request: Request) -> GenreInfo:
     return request.app.state.genre_info
 
 
+def get_tempo(request: Request) -> Tempo:
+    return request.app.state.tempo
+
+
 SettingsDep = Annotated[Settings, Depends(get_settings)]
 HostsDep = Annotated[Hosts, Depends(get_hosts)]
 LyricsDep = Annotated[Lyrics, Depends(get_lyrics)]
 MusicBrainzDep = Annotated[MusicBrainz, Depends(get_musicbrainz)]
 GenreInfoDep = Annotated[GenreInfo, Depends(get_genre_info)]
+TempoDep = Annotated[Tempo, Depends(get_tempo)]
 
 
 def current_host(hosts: HostsDep, session: Annotated[str | None, Cookie()] = None) -> Host:

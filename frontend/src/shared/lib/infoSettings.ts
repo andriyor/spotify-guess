@@ -7,6 +7,7 @@ export type InfoSettings = {
   artist: boolean; // the artist card (MusicBrainz and Genius)
   coverGenres: boolean; // genres of sample and cover artists (MusicBrainz, one look-up per artist)
   firstRelease: boolean; // the First release button (a Spotify search per song)
+  tempo: boolean; // the BPM (Deezer, two to four requests per song)
 };
 
 const KEY = "info-settings";
@@ -17,6 +18,8 @@ export const DEFAULT_INFO: InfoSettings = {
   // Off unless asked for: the slowest, a MusicBrainz look-up per new artist, 10 or more on a well-covered song.
   coverGenres: false,
   firstRelease: true,
+  // Off unless asked for: from an outside API (Deezer), and now and then double or half the felt beat.
+  tempo: false,
 };
 
 let cached: { raw: string | null; value: InfoSettings } | null = null;

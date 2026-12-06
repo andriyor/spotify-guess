@@ -290,8 +290,8 @@ tunnel (`ssh -L 8765:localhost:8765 <host>`, then open http://127.0.0.1:8765).
   all four; Deftones' *Around the Fur* has Wikipedia and AllMusic.
 - **Open sources instead of Spotify metadata.** Development-mode Spotify apps get no genres, key or tempo, so:
   LRCLIB for lyrics, Genius for explanations, credits, samples, release date and video, MusicBrainz for genres
-  and artist facts, Wikidata and Wikipedia for genre descriptions. None need a key except Genius (a free token,
-  optional).
+  and artist facts, Wikidata and Wikipedia for genre descriptions, Deezer for tempo. None need a key except Genius
+  (a free token, optional).
 - **Samples and covers ranked by Genius page views, not Deezer** (December 2026). Spotify gives development-mode apps
   no popularity: `popularity` is missing from search results, from a single track and from the artist (with
   `followers`). Two sources were tried for "Covered by" on The Kinks' "I Go to Sleep (Demo)", nine covers:
@@ -576,8 +576,10 @@ Understanding the music, best value first. 1–3 are already in the Genius song 
   else per artist; not per song" in Technical decisions) — per recording and accurate on the hard cases, but noisy
   (places, language and form mixed with genres, so they need filtering), against Genius's terms, and at
   Cloudflare's mercy.
-- [ ] Key, tempo and time signature. Spotify stopped giving these to new apps in November 2024 and
-  AcousticBrainz froze in 2022; GetSongBPM has them, with a key and a credit link.
+- [x] Tempo (BPM) beside the year, off by default (What to show), from Deezer's public API: no key, a search and up to three tracks per song, cached.
+  Deezer measures it, so now and then it's double or half the felt beat (Massive Attack's "Teardrop" reads 154).
+- [ ] Key and time signature. Spotify stopped giving these to new apps in November 2024 and AcousticBrainz froze in
+  2022; GetSongBPM has them, with a key and a credit link.
 - [ ] Song structure: mark the chorus by finding repeated blocks of lines in the synced lyrics (neither LRCLIB
   nor Genius's API has section labels).
 - [ ] Links to the song's translations on Genius ("Translations: Español · Deutsch · Українська"), beside "This song on
