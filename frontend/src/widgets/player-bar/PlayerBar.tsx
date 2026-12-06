@@ -21,6 +21,7 @@ import { PlayOriginal } from "../../features/play-original/PlayOriginal";
 import { VersionOf } from "../../features/version-of/VersionOf";
 import { DevicePicker } from "../../features/pick-device/DevicePicker";
 import { CoverButton } from "../../features/view-cover/CoverButton";
+import { Slider } from "../../shared/ui/Slider";
 import { Button, Card } from "../../shared/ui/ui";
 
 // Transport icons are filled, like Spotify's; the small labels stay outlined.
@@ -219,46 +220,35 @@ export function PlayerBar({
 
         {track && (
           <div className="flex items-center gap-2 text-xs text-zinc-400 tabular-nums">
-            <span>{clock(dragMs ?? position)}</span>
-            <input
-              type="range"
-              min={0}
+            <span className="w-9">{clock(dragMs ?? position)}</span>
+            <Slider
+              value={dragMs ?? position}
               max={track.duration_ms}
               step={1000}
-              value={dragMs ?? position}
-              disabled={busy}
-              aria-label="Position in the song"
-              aria-valuetext={clock(dragMs ?? position)}
-              onChange={(e) => setDragMs(Number(e.target.value))}
-              onPointerUp={commitDrag}
-              onKeyUp={commitDrag}
-              onBlur={commitDrag}
-              className="h-1 flex-1 cursor-pointer accent-emerald-400"
+              label="Position in the song"
+              valueText={clock(dragMs ?? position)}
+              onChange={setDragMs}
+              onCommit={commitDrag}
             />
-            <span>{clock(track.duration_ms)}</span>
+            <span className="w-9 text-right">{clock(track.duration_ms)}</span>
           </div>
         )}
 
         {/* The speaker's volume; a web page can't hear the phone's volume buttons, so this stands in for them. */}
         {volume !== null && (
           <div className="flex items-center gap-2 text-xs text-zinc-400 tabular-nums">
-            <VolumeIcon className="size-4 shrink-0" aria-hidden="true" />
-            <input
-              type="range"
-              min={0}
-              max={100}
-              step={1}
+            <span className="w-9 shrink-0" aria-hidden="true">
+              <VolumeIcon className="size-4" />
+            </span>
+            <Slider
               value={volume}
-              disabled={busy}
-              aria-label="Speaker volume"
-              aria-valuetext={`${volume}%`}
-              onChange={(e) => setDragVolume(Number(e.target.value))}
-              onPointerUp={commitVolume}
-              onKeyUp={commitVolume}
-              onBlur={commitVolume}
-              className="h-1 flex-1 cursor-pointer accent-emerald-400"
+              max={100}
+              label="Speaker volume"
+              valueText={`${volume}%`}
+              onChange={setDragVolume}
+              onCommit={commitVolume}
             />
-            <span className="w-8 text-right">{volume}%</span>
+            <span className="w-9 text-right">{volume}%</span>
           </div>
         )}
 
