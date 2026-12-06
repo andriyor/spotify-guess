@@ -11,6 +11,7 @@ from app.errors import AppError, app_error_handler
 from app.routers import auth, now_playing, rooms
 from app.services.artists import GenreInfo, MusicBrainz
 from app.services.cache import Store
+from app.services.deezer import Deezer
 from app.services.hosts import Hosts
 from app.services.lyrics import Lyrics
 
@@ -18,7 +19,7 @@ from app.services.lyrics import Lyrics
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     settings = get_settings()
-    # Looked-up lyrics, artists, genres, original versions and login sessions, kept across restarts.
+    # Looked-up lyrics, artists, genres, original versions, Deezer ranks and login sessions, kept across restarts.
     store = Store(settings.cache_path)
     hosts = Hosts(settings.token_dir, store)
     hosts.load()  # hosts stay logged in across restarts; rooms don't
@@ -27,6 +28,7 @@ async def lifespan(app: FastAPI):
     app.state.lyrics = Lyrics(settings.genius_token, store=store)
     app.state.musicbrainz = MusicBrainz(store=store)
     app.state.genre_info = GenreInfo(store=store)
+    app.state.deezer = Deezer(store=store)
     yield
 
 

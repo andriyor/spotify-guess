@@ -183,7 +183,8 @@ export function FoldCard({
         </span>
         <ChevronDown className="size-4 shrink-0 text-zinc-400 transition group-open:rotate-180" />
       </summary>
-      <div className="flex flex-col gap-3 px-4 pt-2 pb-4">{children}</div>
+      {/* Only while open, so what the contents look up (Deezer ranks) waits until someone opens the card. */}
+      {open && <div className="flex flex-col gap-3 px-4 pt-2 pb-4">{children}</div>}
     </details>
   );
 }
