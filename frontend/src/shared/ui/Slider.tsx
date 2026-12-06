@@ -6,6 +6,8 @@ type Props = {
   max: number;
   step?: number;
   label: string;
+  // muted: grey and smaller, for a control less used than the green one beside it.
+  muted?: boolean;
   valueText: string;
   disabled?: boolean;
   // While dragging or stepping with the keyboard.
@@ -22,6 +24,7 @@ export function Slider({
   max,
   step = 1,
   label,
+  muted,
   valueText,
   disabled,
   onChange,
@@ -53,11 +56,14 @@ export function Slider({
       className={`group relative flex h-6 flex-1 touch-none items-center ${disabled ? "opacity-50" : "cursor-pointer"}`}
     >
       <div className="h-1 w-full overflow-hidden rounded-full bg-white/15">
-        <div className="h-full bg-emerald-400" style={{ width: `${pct}%` }} />
+        <div
+          className={`h-full ${muted ? "bg-zinc-400" : "bg-emerald-400"}`}
+          style={{ width: `${pct}%` }}
+        />
       </div>
       <div
         aria-hidden
-        className="absolute size-3.5 -translate-x-1/2 rounded-full bg-white shadow ring-emerald-400 transition-transform group-active:scale-125 group-has-focus-visible:ring-2"
+        className={`absolute ${muted ? "size-3" : "size-3.5"} -translate-x-1/2 rounded-full bg-white shadow ring-emerald-400 transition-transform group-active:scale-125 group-has-focus-visible:ring-2`}
         style={{ left: `${pct}%` }}
       />
       <input

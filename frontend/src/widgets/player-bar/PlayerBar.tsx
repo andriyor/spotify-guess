@@ -236,7 +236,7 @@ export function PlayerBar({
 
         {/* The speaker's volume; a web page can't hear the phone's volume buttons, so this stands in for them. */}
         {volume !== null && (
-          <div className="flex items-center gap-2 text-xs text-zinc-400 tabular-nums">
+          <div className="mt-1 flex items-center gap-2 text-xs text-zinc-400 tabular-nums">
             <span className="w-9 shrink-0" aria-hidden="true">
               <VolumeIcon className="size-4" />
             </span>
@@ -244,6 +244,7 @@ export function PlayerBar({
               value={volume}
               max={100}
               label="Speaker volume"
+              muted
               valueText={`${volume}%`}
               onChange={setDragVolume}
               onCommit={commitVolume}
