@@ -32,6 +32,8 @@ OTHER_RECORDING = re.compile(
 )
 # Same song, but a few seconds longer or shorter (fades, silence) still counts.
 SAME_LENGTH_MS = 20_000
+# How many songs Previous can step back through after playing samples and covers from each other.
+MAX_TRAIL = 20
 
 
 def _versions(name: str) -> set[str]:
@@ -139,6 +141,9 @@ class SpotifyMusic:
         # shortcut: memory only, so a restart during a long pause shows nothing; save it in Store if that bites.
         self.last_played: dict | None = None
         self.transferred: str | None = None  # speaker picked last in Now playing
+        # Songs played from each other's samples and covers, oldest first (play_after).
+        # shortcut: memory only, so a restart forgets the way back; save it in Store if that bites.
+        self.trail: list[str] = []
 
     def _call(self, fn, *args, **kwargs):
         try:
@@ -344,9 +349,14 @@ class SpotifyMusic:
         self._changed()
 
     def play_after(self, back_uri: str, track_uri: str):
-        """Play a track with the song it was found from before it, so Previous goes back to that song rather than
-        to the track's album. After the track, the album doesn't play on."""
-        self._start(uris=[back_uri, track_uri], offset={"uri": track_uri})
+        """Play a track after the songs that led to it, so Previous steps back through them rather than into the
+        track's album: a cover of a cover plays as [first song, cover, its cover]. Like a browser's history, going
+        back and picking another song drops what came after. After the track, the album doesn't play on."""
+        trail = self.trail
+        kept = trail[: len(trail) - trail[::-1].index(back_uri)] if back_uri in trail else [back_uri]
+        self.trail = [*kept, track_uri][-MAX_TRAIL:]
+        # By position: the same song can be in the trail twice.
+        self._start(uris=self.trail, offset={"position": len(self.trail) - 1})
         self._changed()
 
     def _start(self, device_id: str | None = None, **kwargs):

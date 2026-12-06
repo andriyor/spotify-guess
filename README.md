@@ -75,12 +75,13 @@ Around the lyrics it explains the song, each piece from an open source:
 - **The song** (Genius): all credits (writers, producers, players, engineers), the first release date when it's earlier
   than the edition playing, what it samples or covers and who sampled or covered it, and the Genius description. A play
   icon beside each sample or cover looks it up on Spotify when tapped and plays its earliest release, or says it isn't
-  on Spotify. It plays with the song you came from just before it, so Previous goes back to that song rather than to the
-  cover's album (and the album doesn't play on after it). A demo or live version named on Genius must be one, and a
-  plain title must be a studio recording; like the original below, the search sees only 10 results. Each row lists the
-  most viewed on Genius first, with a small bar each (Spotify gives this app no popularity, and the counts come with the
-  Genius song, so this costs no extra requests). Genius leaves out small counts, so lesser-known songs have no bar and
-  keep Genius's order after the rest.
+  on Spotify. It plays after the songs that led to it, so Previous steps back through them rather than into the cover's
+  album: from Sia's song to the Kinks demo it covers, then to another cover of that, Previous goes back to the demo and
+  then to Sia. The album doesn't play on after it, and a restart forgets the way back. A demo or live version named on
+  Genius must be one, and a plain title must be a studio recording; like the original below, the search sees only 10
+  results. Each row lists the most viewed on Genius first, with a small bar each (Spotify gives this app no popularity,
+  and the counts come with the Genius song, so this costs no extra requests). Genius leaves out small counts, so
+  lesser-known songs have no bar and keep Genius's order after the rest.
 - **The artist** (labelled Artist or Band): where they're from, active years and band members (MusicBrainz), and a
   bio (Genius).
 - The song and the artist each fold to one row with a summary ("Sam Hardaker, Sia +2 · first released 2001";
@@ -454,10 +455,10 @@ Understanding the music, best value first. 1–3 are already in the Genius song 
   `song_relationships`), each linking to that song.
 - [x] Play a sample or cover from its row: a play icon beside each one looks it up on Spotify by its Genius title and
   artist only when tapped (a song can list dozens), with the Original button's earliest-release pick and cache, and
-  starts it after the song you came from (so Previous goes back), or says it isn't on Spotify. A "(Demo)" or live
-  version asked for must be one, and the version word goes into the search, so Sia's cover of The Kinks' "I Go to Sleep
-  (Demo)" looks for the demo (on a reissue) rather than a studio or live take. Search gives development-mode apps 10
-  results, so a common title can still miss.
+  starts it after the songs that led to it (so Previous steps back through them), or says it isn't on Spotify. A
+  "(Demo)" or live version asked for must be one, and the version word goes into the search, so Sia's cover of The
+  Kinks' "I Go to Sleep (Demo)" looks for the demo (on a reissue) rather than a studio or live take. Search gives
+  development-mode apps 10 results, so a common title can still miss.
 - [x] What each genre means: a short description when you tap a genre pill (Wikidata finds the genre by name,
   its English Wikipedia article gives the summary).
 - [x] About the artist: a short bio (Genius), where they're from, active years and band members (MusicBrainz).

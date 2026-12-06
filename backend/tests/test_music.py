@@ -478,12 +478,20 @@ def test_play_in_context_with_no_active_device():
     assert e.value.status == 409 and "speaker" in e.value.detail
 
 
-def test_play_after_puts_the_song_it_came_from_first_for_previous():
+def test_play_after_keeps_the_way_back_like_browser_history():
     sp = NoActiveSp()
     sp.devs = [FakeSp.devs[1]]
-    SpotifyMusic(sp).play_after("spotify:track:from", "spotify:track:cover")
-    assert sp.uris == ["spotify:track:from", "spotify:track:cover"]
-    assert sp.offset == {"uri": "spotify:track:cover"}
+    m = SpotifyMusic(sp)
+    m.play_after("a", "demo")  # Sia's song -> "Cover of" The Kinks' demo
+    assert sp.uris == ["a", "demo"] and sp.offset == {"position": 1}
+    m.play_after("demo", "x")  # the demo -> "Covered by" another cover: Previous still reaches Sia's song
+    assert sp.uris == ["a", "demo", "x"] and sp.offset == {"position": 2}
+    m.play_after("demo", "y")  # back on the demo, another cover replaces what came after it
+    assert sp.uris == ["a", "demo", "y"]
+    m.play_after("y", "a")  # back to the first song from a row: it's in the trail twice, played by position
+    assert sp.uris == ["a", "demo", "y", "a"] and sp.offset == {"position": 3}
+    m.play_after("b", "c")  # a song not in the trail (played from elsewhere) starts a new one
+    assert sp.uris == ["b", "c"]
 
 
 class IdleSp(NoActiveSp):
