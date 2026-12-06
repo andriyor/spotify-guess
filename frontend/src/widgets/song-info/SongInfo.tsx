@@ -24,9 +24,20 @@ function Related({ type, songs, trackId, busy, onAct }: LyricsData["relations"][
   const shown = all ? songs : songs.slice(0, SHOWN_RELATED);
   return (
     <section className="flex flex-col gap-1">
-      <h3 className="text-[11px] font-semibold tracking-wider text-emerald-300 uppercase">
-        {type} <span className="text-zinc-500">· {songs.length}</span>
-      </h3>
+      <div className="flex items-baseline justify-between gap-3">
+        <h3 className="text-[11px] font-semibold tracking-wider text-emerald-300 uppercase">
+          {type} <span className="text-zinc-500">· {songs.length}</span>
+        </h3>
+        {/* Above the numbers: they count people reading the lyrics, not plays. */}
+        {top > 0 && (
+          <span
+            title="Views of each song's lyrics page on Genius, not plays"
+            className="text-[11px] text-zinc-500"
+          >
+            Genius lyrics views
+          </span>
+        )}
+      </div>
       <ol className="-mx-2 flex flex-col">
         {shown.map((s) => (
           <li
@@ -65,7 +76,7 @@ function Related({ type, songs, trackId, busy, onAct }: LyricsData["relations"][
             {s.pageviews != null && top > 0 && (
               <span
                 className="flex shrink-0 items-center gap-2"
-                title={`${s.pageviews.toLocaleString()} Genius page views`}
+                title={`${s.pageviews.toLocaleString()} views of the lyrics page on Genius (not plays)`}
               >
                 <span className="h-1 w-10 overflow-hidden rounded-full bg-white/10" aria-hidden>
                   <span
@@ -74,7 +85,7 @@ function Related({ type, songs, trackId, busy, onAct }: LyricsData["relations"][
                   />
                 </span>
                 <span className="w-9 text-right text-xs text-zinc-400 tabular-nums">
-                  <span className="sr-only">Genius page views: </span>
+                  <span className="sr-only">Genius lyrics page views: </span>
                   {compact.format(s.pageviews)}
                 </span>
               </span>
