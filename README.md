@@ -314,17 +314,21 @@ tunnel (`ssh -L 8765:localhost:8765 <host>`, then open http://127.0.0.1:8765).
   - MusicBrainz recordings: mostly no genres (none for "Chandelier" or either "I Go to Sleep"), or many at once
     (Anika's has eight, hip hop and reggae included).
   - Genius: the official API has no tags. The website's own API (`genius.com/api`, which LyricsGenius's `PublicAPI`
-    and `tag()` use) has them. It refuses plain server requests (403 even with a browser User-Agent) but answers
-    through FlareSolverr, tried in December 2026 on the Pi, which already runs it for the *arr stack: every
-    request passed with no challenge raised, about 2.5–4 seconds each, so a look-up is search + song, about 6
-    seconds once per song. Tags are per recording, so a cover has its own (Sia's "I Go to Sleep" is indie pop,
-    not the Kinks' beat music), and they held up on the hard cases: "Blackbird" got folk, "The Guns of Brixton"
-    reggae and punk rock, "Daddy Lessons" country (its primary tag). Against them: tags mix genres with places
-    (UK, USA), language ("In English") and form (Demo, Live, Soundtrack — the studio "Guns of Brixton" is tagged
-    Live), so they need filtering to a genre list, with the `primary` flag and `primary_tag` as the cleanest
-    signal; they thin out on obscure songs (the Kinks demo has only Rock); and the search needs the full title
-    and artist ("guns of brixton clash" finds a GAIKA song, "the guns of brixton the clash" finds it). It also
-    runs against Genius's terms and breaks whenever Cloudflare changes.
+    and `tag()` use) has them, behind Cloudflare bot protection; both were tried in December 2026 on the Pi.
+    Plain requests get 403 even with a browser User-Agent and a fresh Cloudflare cookie from a passing session:
+    the block is the TLS fingerprint, not cookies, so harvesting browser cookies can't work around it. A real
+    browser passes (FlareSolverr, already on the Pi for the *arr stack: every request answered with no challenge
+    raised, but 2.5–4 seconds each), and so does `curl_cffi` with `impersonate="chrome"`, which copies Chrome's
+    TLS fingerprint: 200 on every request in 0.04–0.11 seconds, with no browser and no cookies — that would be
+    the way in, a pip upgrade being the fix whenever Cloudflare's checks change. The tags are per recording, so
+    a cover has its own (Sia's "I Go to Sleep" is indie pop, not the Kinks' beat music), and they held up on the
+    hard cases: "Blackbird" got folk, "The Guns of Brixton" reggae and punk rock, "Daddy Lessons" country (its
+    primary tag). Against them: tags mix genres with places (UK, USA), language ("In English") and form (Demo,
+    Live, Soundtrack — the studio "Guns of Brixton" is tagged Live), so they need filtering to a genre list, with
+    the `primary` flag and `primary_tag` as the cleanest signal; they thin out on obscure songs (the Kinks demo
+    has only Rock); and the search needs the full title and artist ("guns of brixton clash" finds a GAIKA song,
+    "the guns of brixton the clash" finds it). It also runs against Genius's terms and breaks whenever Cloudflare
+    changes.
   - Last.fm `track.getTopTags`: API keys now need a Pro subscription ($4.99 a month). Its tags mix genres with
     noise ("female vocalists", "sad", "cover", "60s") and are empty for lesser-known songs (the Kinks demo, Anika).
   - Wikidata works and is free: find the artist's item, then the song among items with that performer
@@ -334,7 +338,7 @@ tunnel (`ssh -L 8765:localhost:8765 <host>`, then open http://127.0.0.1:8765).
     Sleep" got the Kinks' "beat music": a cover needs a check that the item is that artist's recording.
 
   Kept at album and artist for now: one source fewer. Wikidata, with that check and album and artist as the
-  fallback, is the way to per-song genres; Genius tags through FlareSolverr are the working but noisier and
+  fallback, is the way to per-song genres; Genius tags through curl_cffi are the working but noisier and
   terms-breaking alternative.
 - **Exact matches only.** Genius results count only if artist and title match, MusicBrainz only on an exact name
   with a high score, LRCLIB only within 2 seconds of the track's length, so a cover or a namesake never shows
@@ -563,9 +567,10 @@ Understanding the music, best value first. 1–3 are already in the Genius song 
 - [ ] Per-song genres, ahead of the album's and the artist's (see "Genres per album, else per artist; not per
   song" in Technical decisions). Plan: Wikidata's genre (P136) for the song item performed by that artist, checked
   to be that artist's recording so a cover doesn't take the original's. Also tried and working, still not planned:
-  Genius's song tags through FlareSolverr on the Pi (see "Genres per album, else per artist; not per song" in
-  Technical decisions) — per recording and accurate on the hard cases, but noisy (places, language and form mixed
-  with genres, so they need filtering), against Genius's terms, and at Cloudflare's mercy.
+  Genius's song tags through curl_cffi (TLS impersonation, no browser or cookies needed; see "Genres per album,
+  else per artist; not per song" in Technical decisions) — per recording and accurate on the hard cases, but noisy
+  (places, language and form mixed with genres, so they need filtering), against Genius's terms, and at
+  Cloudflare's mercy.
 - [ ] Key, tempo and time signature. Spotify stopped giving these to new apps in November 2024 and
   AcousticBrainz froze in 2022; GetSongBPM has them, with a key and a credit link.
 - [ ] Song structure: mark the chorus by finding repeated blocks of lines in the synced lyrics (neither LRCLIB
