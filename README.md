@@ -3,7 +3,7 @@
 Two things in one web app, both on your own Spotify:
 
 - **Now playing**: follow whatever your Spotify plays, with synced lyrics, what the lines mean, credits, the artist,
-  the original release and the video, for listening closely to a song.
+  the first release and the video, for listening closely to a song.
 - **A guessing game** for a room of friends: songs play on any Spotify Connect device (a speaker, a computer, or
   librespot on a Raspberry Pi), and everyone buzzes in from any phone or computer.
 
@@ -82,7 +82,7 @@ Around the lyrics it explains the song, each piece from an open source:
   on Spotify. It plays after the songs that led to it, so Previous steps back through them rather than into the cover's
   album: from Sia's song to the Kinks demo it covers, then to another cover of that, Previous goes back to the demo and
   then to Sia. The album doesn't play on after it, and a restart forgets the way back. A demo or live version named on
-  Genius must be one, and a plain title must be a studio recording; like the original below, the search sees only 10
+  Genius must be one, and a plain title must be a studio recording; like First release below, the search sees only 10
   results. Each row lists the most viewed on Genius first, with a small bar each (Spotify gives this app no popularity,
   and the counts come with the Genius song, so this costs no extra requests). Genius leaves out small counts, so
   lesser-known songs have no bar and keep Genius's order after the rest.
@@ -91,10 +91,11 @@ Around the lyrics it explains the song, each piece from an open source:
 - The song and the artist each fold to one row with a summary ("Sam Hardaker, Sia +2 · first released 2001";
   "London, United Kingdom · 1997–now"), so the lyrics start near the top; tap to open the whole card. Each stays
   open or closed for the next songs, remembered in the browser.
-- **The original**: when a compilation, reissue or deluxe edition is playing, the player shows the song's first studio
-  album or single on Spotify, and plays it within that album when tapped. Found with Spotify search (live versions,
-  takes, mixes and edits don't count); development-mode apps get only 10 results, so a song released very often can
-  miss its original.
+- **First release**: when a compilation, reissue or deluxe edition is playing, the player shows the song's first studio
+  album or single on Spotify, and plays it within that album when tapped. Only a release from an earlier year counts, so
+  the singles out in the months before an album (Thee Sacred Souls' "Live For You" came out on three in 2024) don't
+  show. Found with Spotify search (live versions, takes, mixes and edits don't count); development-mode apps get only 10
+  results, so a song released very often can miss its first release.
 - **The video**: the YouTube video Genius lists for the song, under the lyrics, if YouTube still has it and allows
   embedding (checked with oEmbed); otherwise a YouTube search link. It doesn't play by itself, and starts muted,
   since Spotify plays the sound. Opened at an IP address (local development) it shows the thumbnail linking to
@@ -244,9 +245,11 @@ tunnel (`ssh -L 8765:localhost:8765 <host>`, then open http://127.0.0.1:8765).
   more code than the delay is worth so far.
 - **No spoilers.** While the host's room has a round on, the host's Now playing routes answer `423` (now-playing
   answers `hidden`), so the tab can't be used to cheat.
-- **The original found with Spotify search.** For a compilation, reissue or remaster, search the title and artist and
-  keep the earliest album or single with the same title, leaving out live versions, demos and other mixes (unless
-  the playing track is that mix) and anything more than 20 seconds longer or shorter. Results are cached per track.
+- **The first release found with Spotify search.** For a compilation, reissue or remaster, search the title and artist
+  and keep the earliest album or single with the same title, leaving out live versions, demos and other mixes (unless
+  the playing track is that mix) and anything more than 20 seconds longer or shorter, and show it only if it came out in
+  an earlier year than the edition playing. Version words count only in the suffix ("- Live", "(Demo)"), so "Live For
+  You" and its single of the same name aren't taken for live recordings. Results are cached per track.
 - **Open sources instead of Spotify metadata.** Development-mode Spotify apps get no genres, key or tempo, so:
   LRCLIB for lyrics, Genius for explanations, credits, samples, release date and video, MusicBrainz for genres
   and artist facts, Wikidata and Wikipedia for genre descriptions. None need a key except Genius (a free token,
@@ -492,7 +495,7 @@ Understanding the music, best value first. 1–3 are already in the Genius song 
 - [x] Samples and covers: what the song samples or covers, and what later sampled or covered it (Genius
   `song_relationships`), each linking to that song.
 - [x] Play a sample or cover from its row: a play icon beside each one looks it up on Spotify by its Genius title and
-  artist only when tapped (a song can list dozens), with the Original button's earliest-release pick and cache, and
+  artist only when tapped (a song can list dozens), with the First release button's earliest-release pick and cache, and
   starts it after the songs that led to it (so Previous steps back through them), or says it isn't on Spotify. A
   "(Demo)" or live version asked for must be one, and the version word goes into the search, so Sia's cover of The
   Kinks' "I Go to Sleep (Demo)" looks for the demo (on a reissue) rather than a studio or live take. Search gives

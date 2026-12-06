@@ -11,7 +11,7 @@ const LISTEN_FEATURES = [
   "What the lines mean, from Genius",
   "Writers, producers, samples and covers",
   "The artist: where from, members, bio and genres",
-  "The original release when a reissue or compilation plays",
+  "The first release when a reissue or compilation plays",
   "The music video, and links to every source",
   "Play from your own playlists and albums",
 ];
