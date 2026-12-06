@@ -505,6 +505,8 @@ Understanding the music, best value first. 1–3 are already in the Genius song 
   remaster or reissue shows its own year).
 - [x] Samples and covers: what the song samples or covers, and what later sampled or covered it (Genius
   `song_relationships`), each linking to that song.
+- [x] Genres beside each sample or cover's artist: the artist's from MusicBrainz (not the song's), only for the rows
+  on screen, fetched after the page's own artist and genre look-ups so those never wait behind them.
 - [x] Play a sample or cover from its row: a play icon beside each one looks it up on Spotify by its Genius title and
   artist only when tapped (a song can list dozens), with the First release button's earliest-release pick and cache, and
   starts it after the songs that led to it (so Previous steps back through them), or says it isn't on Spotify. A

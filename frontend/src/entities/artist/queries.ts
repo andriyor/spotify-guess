@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useIsFetching, useQueries, useQuery } from "@tanstack/react-query";
 import { api } from "../../shared/api/client";
 import type { ArtistInfo } from "./model";
 
@@ -28,3 +28,24 @@ export const useGenres = (artist: string | null, album: string | null) =>
     retry: 3,
     retryDelay: 5000,
   });
+
+// Genres of the artists of shown samples and covers (MusicBrainz): the artist's, not the song's. MusicBrainz takes
+// one request a second, so these wait until the page's own artist and genre look-ups are done, then go one artist
+// at a time behind them. null while waiting, loading, or when MusicBrainz didn't answer.
+export function useArtistsGenres(names: Array<string | null>) {
+  const pageBusy =
+    useIsFetching({ queryKey: ["artist"] }) + useIsFetching({ queryKey: ["genres"] }) > 0;
+  return useQueries({
+    queries: names.map((name) => ({
+      queryKey: ["artist-genres", name],
+      queryFn: () =>
+        api<{ genres: Array<string> }>(
+          `/api/artist-genres?name=${encodeURIComponent(name ?? "")}`,
+        ).then((d) => d.genres),
+      enabled: name !== null && !pageBusy,
+      staleTime: Infinity,
+      retry: false, // a cover's genres aren't worth a retry queue on the shared one-a-second limit
+    })),
+    combine: (results) => results.map((r) => r.data ?? null),
+  });
+}

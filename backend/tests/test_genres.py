@@ -215,7 +215,21 @@ def test_a_busy_answer_is_retried():
     http = Busy([{"id": "z7", "name": "Zero 7", "score": 100}], [{"name": "downtempo", "count": 1}])
     g, slept = make(http)
     assert g.artist("Zero 7")["genres"] == ["downtempo"]
-    assert slept == [1.0, 1.0]  # the retry and the follow-up lookup each wait a second
+    assert slept == [2.0, 1.0]  # the retry backs off 2 seconds; the follow-up lookup waits the usual one
+
+
+def test_busy_answers_back_off_longer_each_time():
+    class Busy(FakeHttp):
+        def get(self, url, params=None, headers=None, timeout=None):
+            if len(self.calls) < 2:
+                self.calls.append(url)
+                return Resp({}, 503)
+            return super().get(url, params, headers, timeout)
+
+    http = Busy([{"id": "z7", "name": "Zero 7", "score": 100}], [{"name": "downtempo", "count": 1}])
+    g, slept = make(http)
+    assert g.artist("Zero 7")["genres"] == ["downtempo"]
+    assert slept == [2.0, 4.0, 1.0]
 
 
 def test_broad_genre_is_dropped_beside_a_narrower_one():

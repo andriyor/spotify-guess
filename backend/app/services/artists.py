@@ -56,7 +56,10 @@ class MusicBrainz:
                 r = self.http.get(
                     f"{MUSICBRAINZ}{path}", params={**params, "fmt": "json"}, headers=HEADERS, timeout=TIMEOUT
                 )
-            # 503 is MusicBrainz being busy or rate limiting; the next try comes a second later.
+                if r.status_code == 503:
+                    # MusicBrainz is busy or rate limiting, often twice in a row: back off 2, then 4 seconds,
+                    # and hold every other request (other artists, other pages) back as long.
+                    self.last_call += MIN_INTERVAL_S * (2**attempt * 2 - 1)
             if r.status_code != 503 or attempt == TRIES - 1:
                 break
         r.raise_for_status()

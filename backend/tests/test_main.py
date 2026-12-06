@@ -112,6 +112,8 @@ def test_host_routes_need_a_login(app):
         "/api/devices",
         f"/api/lyrics?track_id={TRACK}",
         "/api/artist?name=x",
+        "/api/artist-genres?name=x",
+        "/api/genres?artist=x&album=y",
         "/api/genre?name=x",
     ]:
         assert c.get(path).status_code == 401, path

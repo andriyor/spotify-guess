@@ -1,5 +1,6 @@
 import { Music } from "lucide-react";
 import { type ReactNode, useState } from "react";
+import { useArtistsGenres } from "../../entities/artist/queries";
 import type { LyricsData } from "../../entities/song/model";
 import { PlayFound } from "../../features/play-original/PlayFound";
 import type { Body } from "../../shared/api/client";
@@ -22,6 +23,8 @@ function Related({ type, songs, trackId, busy, onAct }: LyricsData["relations"][
   const [all, setAll] = useState(false);
   const top = Math.max(0, ...songs.map((s) => s.pageviews ?? 0));
   const shown = all ? songs : songs.slice(0, SHOWN_RELATED);
+  // Only for the rows on screen: each artist costs MusicBrainz requests at one a second.
+  const artistGenres = useArtistsGenres(shown.map((s) => s.artist));
   return (
     <section className="flex flex-col gap-1">
       <div className="flex items-baseline justify-between gap-3">
@@ -39,7 +42,7 @@ function Related({ type, songs, trackId, busy, onAct }: LyricsData["relations"][
         )}
       </div>
       <ol className="-mx-2 flex flex-col">
-        {shown.map((s) => (
+        {shown.map((s, i) => (
           <li
             key={`${s.title}-${s.url}`}
             className="flex items-center gap-3 rounded-xl px-2 py-1.5 transition hover:bg-white/5"
@@ -71,7 +74,20 @@ function Related({ type, songs, trackId, busy, onAct }: LyricsData["relations"][
                   {s.name ?? s.title}
                 </span>
               )}
-              {s.artist && <span className="block truncate text-xs text-zinc-400">{s.artist}</span>}
+              {s.artist && (
+                <span className="block truncate text-xs text-zinc-400">
+                  {s.artist}
+                  {artistGenres[i]?.length ? (
+                    <span
+                      className="text-zinc-500"
+                      title={`${s.artist}'s genres on MusicBrainz (the artist's, not this song's)`}
+                    >
+                      {" · "}
+                      {artistGenres[i]?.join(", ")}
+                    </span>
+                  ) : null}
+                </span>
+              )}
             </span>
             {s.pageviews != null && top > 0 && (
               <span
