@@ -1,5 +1,5 @@
 import { House } from "lucide-react";
-import { type MouseEvent, useEffect, useState } from "react";
+import { type MouseEvent, useEffect, useRef, useState } from "react";
 import { roomHref, useMe, useNewRoom } from "../entities/host/queries";
 import { GamePage } from "../pages/game/GamePage";
 import { HomePage } from "../pages/home/HomePage";
@@ -83,7 +83,20 @@ export default function App() {
     return () => window.removeEventListener("hashchange", onHash);
   }, []);
   // Only a logged-in host gets the tabs and Now playing; guests see their room alone.
-  const host = useMe().data ?? null;
+  const me = useMe();
+  const host = me.data ?? null;
+  // Opened at the bare address (the installed app always starts at "/", whose address can't be edited), a host
+  // lands on Now playing; once only, so the Home button still leads home. Replaced, not pushed: Back skips it.
+  const opened = useRef(false);
+  useEffect(() => {
+    if (opened.current || me.isPending) {
+      return;
+    }
+    opened.current = true;
+    if (host && location.hash === "") {
+      location.replace("#now");
+    }
+  }, [me.isPending, host]);
 
   return (
     <>
