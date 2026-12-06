@@ -509,6 +509,32 @@ What sets this one apart: players need no account, just the room link and a name
 5 seconds, you can claim just the title or just the artist for half the points, and the same site is a close-listening
 companion for the host's Spotify.
 
+### Lyrics companions
+
+The Now playing tab against [Liner](https://liner-lyrics.pages.dev/), a free browser extension that puts lyrics and
+their meaning beside the music (from its site, December 2026):
+
+| | Liner | Now playing here |
+| --- | --- | --- |
+| Kind | Extension for Chrome and Firefox | Web app, installable on a phone (PWA) |
+| Music it follows | What plays in the browser: YouTube, YouTube Music, Spotify, Apple Music, SoundCloud, Tidal | The host's Spotify on any device: phone, speaker, desktop app |
+| Account | None | Spotify login (allowlisted hosts) |
+| Synced lyrics | LRCLIB among other providers, plain lyrics when none is timed | LRCLIB, plain lyrics when none is timed |
+| Meaning | Genius explanations per line, or all at once | Genius explanations per line, the song's description |
+| Timing fix | Per song, and can send the fix to LRCLIB for everyone | Per song, kept in this browser |
+| Wrong song found | Pick the right version or search | No |
+| Translation | 60+ languages beside the original, with pronunciation | No |
+| Lyrics on the video | Over YouTube's player, even fullscreen, and over Spotify's cover | The video below the lyrics |
+| Learning and keeping | Learn a song by heart, save and share lines, a year in lyrics | No |
+| About the song | — | Credits, samples and covers (playable), first release, tempo |
+| About the artist and album | — | Where from, members, bio, genres, album reviews and links |
+| Playback | The site's own player | Play, skip, seek, volume, speaker, your playlists and albums |
+
+Liner is the better reader of the lyrics themselves: any music site, translations, fixing a bad match, learning
+lines. This app is one place for both: the player and everything about the song are on the same page, so there's no
+music tab and extension panel to keep open side by side. It goes wider around the song (who made it, what it samples,
+the artist, the album) and follows Spotify on every device rather than the browser tab, phone included.
+
 Spotify's [Developer Policy](https://developer.spotify.com/policy) (section III) says not to build games,
 including trivia quizzes, with the Spotify Platform. Quizify and TuneQuest carry the same warning, and
 [SonGuess](https://github.com/ike-gg/songuess) dropped Spotify import because of it. This project is meant
