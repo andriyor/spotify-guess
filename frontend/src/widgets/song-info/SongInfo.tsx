@@ -1,7 +1,6 @@
 import { Music } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import type { LyricsData } from "../../entities/song/model";
-import { useRanks } from "../../entities/song/queries";
 import { PlayFound } from "../../features/play-original/PlayFound";
 import type { Body } from "../../shared/api/client";
 import { FoldCard, LongText } from "../../shared/ui/ui";
@@ -16,15 +15,9 @@ function Related({
   onAct,
 }: { songs: LyricsData["relations"][number]["songs"] } & Act) {
   const [all, setAll] = useState(false);
-  const ranks = useRanks(songs);
-  const top = Math.max(0, ...ranks.map((r) => r ?? 0));
-  // Most listened-to first once every rank is in (so rows don't jump while answers arrive); unranked songs
-  // keep Genius's order after them.
-  const ranked = songs.map((s, i) => ({ ...s, rank: ranks[i] }));
-  const sorted = ranks.includes(undefined)
-    ? ranked
-    : ranked.toSorted((a, b) => (b.rank ?? -1) - (a.rank ?? -1));
-  const shown = all ? sorted : sorted.slice(0, SHOWN_RELATED);
+  // The server sends them most viewed on Genius first.
+  const top = Math.max(0, ...songs.map((s) => s.pageviews ?? 0));
+  const shown = all ? songs : songs.slice(0, SHOWN_RELATED);
   return (
     <>
       {shown.map((s, i) => (
@@ -45,16 +38,16 @@ function Related({
           ) : (
             s.title
           )}
-          {s.rank != null && top > 0 && (
+          {s.pageviews != null && top > 0 && (
             <span
               role="img"
-              aria-label={`Deezer rank ${s.rank.toLocaleString()}`}
-              title={`Deezer rank ${s.rank.toLocaleString()}`}
+              aria-label={`${s.pageviews.toLocaleString()} Genius page views`}
+              title={`${s.pageviews.toLocaleString()} Genius page views`}
               className="ml-1.5 inline-block h-1 w-6 -translate-y-0.5 overflow-hidden rounded-full bg-white/10 align-middle"
             >
               <span
                 className="block h-full rounded-full bg-emerald-400/70"
-                style={{ width: `${Math.max(8, (s.rank / top) * 100)}%` }}
+                style={{ width: `${Math.max(8, (s.pageviews / top) * 100)}%` }}
               />
             </span>
           )}

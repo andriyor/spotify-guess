@@ -1,4 +1,4 @@
-import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
 import { api, type Body } from "../../shared/api/client";
 import type { LyricsData, NowPlayingState } from "./model";
@@ -111,26 +111,4 @@ export const useOriginal = (trackId: string | null) =>
       ),
     enabled: trackId !== null,
     staleTime: Infinity,
-  });
-
-// How much each related song (a sample, a cover) is listened to on Deezer, null when Deezer doesn't have it or
-// didn't answer; undefined while still looking. Songs without a separate name and artist aren't looked up.
-export const useRanks = (songs: Array<{ name?: string | null; artist?: string | null }>) =>
-  useQueries({
-    queries: songs.map((s) => ({
-      queryKey: ["rank", s.name, s.artist],
-      queryFn: () =>
-        api<{ rank: number | null }>(
-          `/api/rank?${new URLSearchParams({ title: s.name ?? "", artist: s.artist ?? "" })}`,
-        ).then((d) => d.rank),
-      enabled: Boolean(s.name && s.artist),
-      staleTime: Infinity,
-      retry: false, // over Deezer's quota a retry fails too; the song just stays unranked
-    })),
-    combine: (results) =>
-      results.map((r, i) =>
-        !songs[i].name || !songs[i].artist || r.isError
-          ? null
-          : (r.data as number | null | undefined),
-      ),
   });

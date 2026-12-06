@@ -6,7 +6,6 @@ from fastapi import Cookie, Depends, HTTPException, Request
 
 from app.config import Settings
 from app.services.artists import GenreInfo, MusicBrainz
-from app.services.deezer import Deezer
 from app.services.hosts import Host, Hosts, Room
 from app.services.lyrics import Lyrics
 
@@ -31,16 +30,11 @@ def get_genre_info(request: Request) -> GenreInfo:
     return request.app.state.genre_info
 
 
-def get_deezer(request: Request) -> Deezer:
-    return request.app.state.deezer
-
-
 SettingsDep = Annotated[Settings, Depends(get_settings)]
 HostsDep = Annotated[Hosts, Depends(get_hosts)]
 LyricsDep = Annotated[Lyrics, Depends(get_lyrics)]
 MusicBrainzDep = Annotated[MusicBrainz, Depends(get_musicbrainz)]
 GenreInfoDep = Annotated[GenreInfo, Depends(get_genre_info)]
-DeezerDep = Annotated[Deezer, Depends(get_deezer)]
 
 
 def current_host(hosts: HostsDep, session: Annotated[str | None, Cookie()] = None) -> Host:

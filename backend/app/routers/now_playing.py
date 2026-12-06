@@ -8,7 +8,6 @@ from fastapi import APIRouter, HTTPException, Query
 
 from app.dependencies import (
     CurrentHost,
-    DeezerDep,
     GenreInfoDep,
     HostBetweenRounds,
     LyricsDep,
@@ -62,20 +61,6 @@ def find(
 ):
     """A sample or cover's earliest release on Spotify, to play from its row; null if it isn't on Spotify."""
     return {"track": host.music.find(title, artist)}
-
-
-@router.get("/rank")
-def rank(
-    _: HostBetweenRounds,
-    deezer: DeezerDep,
-    title: str = Query(min_length=1, max_length=200),
-    artist: str = Query(min_length=1, max_length=200),
-):
-    """How much a sample or cover is listened to on Deezer, to sort its row; null if Deezer doesn't have it."""
-    try:
-        return {"rank": deezer.rank(title, artist)}
-    except requests.RequestException, KeyError, ValueError:
-        raise HTTPException(502, "Deezer didn't answer, try again") from None
 
 
 @router.post("/play-in-context")

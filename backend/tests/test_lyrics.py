@@ -206,7 +206,14 @@ def routes(hits):
                                         "url": "https://genius.com/old",
                                         "title": "Old Tune",
                                         "primary_artist": {"name": "Someone"},
-                                    }
+                                    },
+                                    {
+                                        "full_title": "Hit by Star",
+                                        "url": "https://genius.com/hit",
+                                        "title": "Hit",
+                                        "primary_artist": {"name": "Star"},
+                                        "stats": {"pageviews": 22100},
+                                    },
                                 ],
                             },
                             {"relationship_type": "covered_by", "songs": []},
@@ -241,13 +248,22 @@ def test_lyrics_with_matched_annotations_and_description():
     assert out["relations"] == [
         {
             "type": "Samples",
+            # most viewed first; a song Genius gives no count goes after
             "songs": [
+                {
+                    "title": "Hit by Star",
+                    "url": "https://genius.com/hit",
+                    "name": "Hit",
+                    "artist": "Star",
+                    "pageviews": 22100,
+                },
                 {
                     "title": "Old Tune by Someone",
                     "url": "https://genius.com/old",
                     "name": "Old Tune",
                     "artist": "Someone",
-                }
+                    "pageviews": None,
+                },
             ],
         }
     ]

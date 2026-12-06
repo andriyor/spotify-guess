@@ -48,12 +48,14 @@ export type LyricsData = {
   released: { date: string | null; year: string } | null;
   relations: Array<{
     type: string;
-    // name and artist look the song up on Spotify; missing in lyrics cached before they were added.
+    // Most viewed on Genius first. name and artist look the song up on Spotify; pageviews is null where Genius
+    // leaves out a small count.
     songs: Array<{
       title: string;
       url: string | null;
-      name?: string | null;
-      artist?: string | null;
+      name: string | null;
+      artist: string | null;
+      pageviews: number | null;
     }>;
   }>;
 };

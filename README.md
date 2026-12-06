@@ -76,11 +76,10 @@ Around the lyrics it explains the song, each piece from an open source:
   earlier than the edition playing, what it samples or covers and who sampled or covered it, and the Genius
   description. A play icon beside each sample or cover looks it up on Spotify when tapped and plays its earliest
   release within its album, or says it isn't on Spotify. A demo or live version named on Genius must be one, and a
-  plain title must be a studio recording; like the original below, the search sees only 10 results. Opening the
-  card ranks each row by how much it's listened to on [Deezer](https://www.deezer.com) (Spotify gives this app no
-  popularity), most first with a small bar each; songs Deezer doesn't have, under that exact artist and title, keep
-  Genius's order after them. Deezer allows 50 searches per 5 seconds, so a song listing dozens can leave some
-  unranked until it's opened again.
+  plain title must be a studio recording; like the original below, the search sees only 10 results. Each row lists
+  the most viewed on Genius first, with a small bar each (Spotify gives this app no popularity, and the counts come
+  with the Genius song, so this costs no extra requests). Genius leaves out small counts, so lesser-known songs
+  have no bar and keep Genius's order after the rest.
 - **The artist** (labelled Artist or Band): where they're from, active years and band members (MusicBrainz), and a
   bio (Genius).
 - The song and the artist each fold to one row with a summary ("Sam Hardaker, Sia +2 · first released 2001";
@@ -244,8 +243,8 @@ tunnel (`ssh -L 8765:localhost:8765 <host>`, then open http://127.0.0.1:8765).
   the playing track is that mix) and anything more than 20 seconds longer or shorter. Results are cached per track.
 - **Open sources instead of Spotify metadata.** Development-mode Spotify apps get no genres, key or tempo, so:
   LRCLIB for lyrics, Genius for explanations, credits, samples, release date and video, MusicBrainz for genres
-  and artist facts, Wikidata and Wikipedia for genre descriptions, Deezer for how much a sample or cover is
-  listened to. None need a key except Genius (a free token, optional).
+  and artist facts, Wikidata and Wikipedia for genre descriptions. None need a key except Genius (a free token,
+  optional).
 - **Exact matches only.** Genius results count only if artist and title match, MusicBrainz only on an exact name
   with a high score, LRCLIB only within 2 seconds of the track's length, so a cover or a namesake never shows
   someone else's facts. Missing data is better than wrong data.
