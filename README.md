@@ -266,8 +266,10 @@ tunnel (`ssh -L 8765:localhost:8765 <host>`, then open http://127.0.0.1:8765).
 
   Zero extra requests won over fuller coverage. Deezer is the way back if lesser-known songs need ranking too.
 - **Genres per album, else per artist; not per song** (December 2026). Genres come from the MusicBrainz release
-  group of the album playing, else from the artist. Both describe more than the song: the White Album shows rock
-  and roll on "Blackbird", *London Calling* punk on "The Guns of Brixton". Per-song sources were looked into:
+  group of the album playing, else from the artist. The server makes that choice (`/api/genres` answers the genres
+  and `from`: album, artist or none, falling back to the artist also when the album lookup fails), so the page only
+  labels what it gets. Both describe more than the song: the White Album shows rock and roll on "Blackbird",
+  *London Calling* punk on "The Guns of Brixton". Per-song sources were looked into:
   - MusicBrainz recordings: mostly no genres (none for "Chandelier" or either "I Go to Sleep"), or many at once
     (Anika's has eight, hip hop and reggae included).
   - Genius: the official API has no tags. The website's own API (`genius.com/api`, which LyricsGenius's `PublicAPI`
@@ -384,8 +386,9 @@ Known shortcuts, roughly worst first:
 - **Genre descriptions are found by name.** Wikidata's first hit whose description mentions genre, music or style
   wins, so an ambiguous genre name can show the wrong article. There's no rate limit or retry on Wikidata and
   Wikipedia calls.
-- **Facts are per artist, first artist only.** Genres and artist info come from the track's first artist, so a
-  feature or a side project shows the main artist's genres, not the song's.
+- **Facts are per artist, first artist only.** Artist info, the album lookup and the fallback genres all use the
+  track's first artist, so a feature shows the main artist's genres, and an album credited to several artists may
+  not be found under the first one.
 - **The disk cache never shrinks:** old rows are refreshed on use, never deleted (expired sessions included).
 - **The video doesn't follow Spotify.** Once started it runs on its own; pausing, skipping or seeking in the app
   doesn't reach it.
