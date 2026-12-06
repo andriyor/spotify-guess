@@ -126,7 +126,7 @@ class Lyrics:
     def __init__(self, genius_token: str | None, session: requests.Session | None = None, store: Store | None = None):
         self.genius_token = genius_token
         self.http = session or requests.Session()
-        self.cache = Cache("lyrics-v5", CACHE_SIZE, store)  # v5: related songs with their year
+        self.cache = Cache("lyrics-v6", CACHE_SIZE, store)  # v6: the song's own Genius page views
         self.bios = Cache("bio", CACHE_SIZE, store)
 
     def cached(self, track_id: str) -> dict | None:
@@ -151,6 +151,7 @@ class Lyrics:
             "genius_url": None,
             "credits": [],
             "released": None,
+            "pageviews": None,
             "relations": [],
             "youtube_id": None,
         }
@@ -317,6 +318,8 @@ class Lyrics:
             "released": {"date": song.get("release_date_for_display"), "year": song["release_date"][:4]}
             if song.get("release_date")
             else None,
+            # Views of the song's lyrics page on Genius; Genius leaves out small counts.
+            "pageviews": (song.get("stats") or {}).get("pageviews"),
             "relations": relations,
             "youtube_id": video if video and self._embeddable(video) else None,
         }

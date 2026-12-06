@@ -46,6 +46,7 @@ export type LyricsData = {
   youtube_id: string | null;
   credits: Array<{ label: string; names: Array<string> }>;
   released: { date: string | null; year: string } | null;
+  pageviews: number | null; // views of the song's lyrics page on Genius; null where Genius leaves out a small count
   relations: Array<{
     type: string;
     // Most viewed on Genius first. name and artist look the song up on Spotify; pageviews is null where Genius

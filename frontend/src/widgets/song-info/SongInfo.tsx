@@ -1,4 +1,4 @@
-import { Music } from "lucide-react";
+import { Calendar, Eye, Music } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { useArtistsGenres } from "../../entities/artist/queries";
 import type { LyricsData } from "../../entities/song/model";
@@ -178,7 +178,29 @@ export function SongInfo({ data, trackId, busy, onAct }: { data: LyricsData } & 
       summary={summary || undefined}
       tone="emerald"
     >
-      {data.released?.date && <p className="text-zinc-400">First released {data.released.date}</p>}
+      {(data.released?.date || data.pageviews != null) && (
+        // Facts with an icon each, like the player's artist, album and year.
+        <ul className="flex flex-wrap gap-x-4 gap-y-1 text-zinc-400">
+          {data.released?.date && (
+            <li className="flex items-center gap-1.5">
+              <Calendar className="size-4 shrink-0 text-zinc-500" aria-hidden />
+              First released {data.released.date}
+            </li>
+          )}
+          {data.pageviews != null && (
+            <li
+              className="flex items-center gap-1.5"
+              title={`${data.pageviews.toLocaleString()} views of the song's lyrics page on Genius, not plays`}
+            >
+              <Eye className="size-4 shrink-0 text-zinc-500" aria-hidden />
+              <span>
+                <span className="text-zinc-200 tabular-nums">{compact.format(data.pageviews)}</span>{" "}
+                lyrics views on Genius
+              </span>
+            </li>
+          )}
+        </ul>
+      )}
       {rows.length > 0 && <Rows rows={rows} />}
       {data.relations.map((r) => (
         <Related key={r.type} {...r} trackId={trackId} busy={busy} onAct={onAct} />

@@ -192,6 +192,7 @@ def routes(hits):
                         "producer_artists": [],
                         "custom_performances": [{"label": "Bass", "artists": [{"name": "Tom Lark"}]}],
                         "release_date": "2001-08-06",
+                        "stats": {"pageviews": 88955},
                         "media": [
                             {"provider": "spotify", "url": "https://open.spotify.com/track/x"},
                             {"provider": "youtube", "url": "https://www.youtube.com/watch?v=ZIka1GZXZUc"},
@@ -244,6 +245,7 @@ def test_lyrics_with_matched_annotations_and_description():
         {"label": "Bass", "names": ["Tom Lark"]},
     ]
     assert out["released"] == {"date": "August 6, 2001", "year": "2001"}
+    assert out["pageviews"] == 88955
     assert out["youtube_id"] == "ZIka1GZXZUc"
     # empty relations and translations are left out
     assert out["relations"] == [
