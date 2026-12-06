@@ -94,7 +94,7 @@ export function DevicePicker({
               <span className={`block truncate font-medium ${isCurrent ? "text-emerald-200" : ""}`}>
                 {d.name}
               </span>
-              <span className="block text-xs text-zinc-500">
+              <span className="block text-xs text-zinc-400">
                 {d.is_restricted ? "Can’t be controlled" : isCurrent ? "Playing here" : d.type}
               </span>
             </span>

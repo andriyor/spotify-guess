@@ -211,7 +211,7 @@ export function PlayerBar({
         <GenrePanel genres={genres} {...genre} />
 
         {track && (
-          <div className="flex items-center gap-2 text-xs text-zinc-500 tabular-nums">
+          <div className="flex items-center gap-2 text-xs text-zinc-400 tabular-nums">
             <span>{clock(dragMs ?? position)}</span>
             <input
               type="range"
@@ -234,7 +234,7 @@ export function PlayerBar({
 
         {/* The speaker's volume; a web page can't hear the phone's volume buttons, so this stands in for them. */}
         {volume !== null && (
-          <div className="flex items-center gap-2 text-xs text-zinc-500 tabular-nums">
+          <div className="flex items-center gap-2 text-xs text-zinc-400 tabular-nums">
             <VolumeIcon className="size-4 shrink-0" aria-hidden="true" />
             <input
               type="range"

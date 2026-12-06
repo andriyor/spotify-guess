@@ -137,7 +137,7 @@ export function Lyrics({
           ) : (
             <div className="lyrics flex flex-col gap-1">
               {!data.synced && (
-                <p className="mb-2 text-xs text-zinc-500">
+                <p className="mb-2 text-xs text-zinc-400">
                   These lyrics aren’t synced to the song.
                 </p>
               )}

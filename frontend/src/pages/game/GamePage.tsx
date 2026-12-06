@@ -58,7 +58,7 @@ export function GamePage({ code }: { code: string }) {
         <Settings state={s} busy={busy} act={act} />
       )}
 
-      <p className="px-2 text-center text-xs leading-relaxed text-zinc-500">
+      <p className="px-2 text-center text-xs leading-relaxed text-zinc-400">
         Points drop by 1 every {s.config.step_seconds}s and reach 0 after {s.config.round_seconds}s.
         Title or artist alone is worth half. A wrong answer costs 1 point.
       </p>

@@ -28,7 +28,7 @@ export function GenrePills({
       className="mt-1.5 flex gap-1.5 overflow-x-auto mask-r-from-85% pr-6 [scrollbar-width:none] sm:flex-wrap sm:overflow-hidden sm:mask-none sm:pr-0"
     >
       {from && (
-        <li aria-hidden title={FROM[from]} className="shrink-0 self-center text-xs text-zinc-500">
+        <li aria-hidden title={FROM[from]} className="shrink-0 self-center text-xs text-zinc-400">
           {from === "album" ? "Album" : "Artist"} {genres.length === 1 ? "genre" : "genres"}:
         </li>
       )}

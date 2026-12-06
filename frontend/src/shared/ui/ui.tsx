@@ -174,7 +174,7 @@ export function FoldCard({
         </IconTile>
         <span className="min-w-0 flex-1">
           <span
-            className={`block text-[11px] font-semibold tracking-wider uppercase ${TONES[tone].label}`}
+            className={`block text-label font-semibold tracking-wider uppercase ${TONES[tone].label}`}
           >
             {label}
           </span>

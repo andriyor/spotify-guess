@@ -178,7 +178,7 @@ export function HomePage() {
         </div>
       )}
 
-      <footer className="flex flex-col items-center gap-1 pt-4 text-center text-xs text-zinc-500">
+      <footer className="flex flex-col items-center gap-1 pt-4 text-center text-xs text-zinc-400">
         <a
           href="https://github.com/andriyor/spotify-guess"
           target="_blank"

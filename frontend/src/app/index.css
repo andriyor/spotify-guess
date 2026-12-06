@@ -3,6 +3,12 @@
 /* Self-hosted (no request to Google): Latin, Cyrillic and Greek; other scripts in lyrics fall back to the system's. */
 @theme {
   --font-sans: "Manrope Variable", ui-sans-serif, system-ui, sans-serif;
+  /* Small text a step up from Tailwind's 12px, which read too small on a phone for artists, genres and notes. */
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: calc(1.125 / 0.8125);
+  /* Uppercase section labels ("COVERED BY", "SONG"): small, but not below 12px. */
+  --text-label: 0.75rem;
+  --text-label--line-height: calc(1 / 0.75);
 }
 
 @layer base {

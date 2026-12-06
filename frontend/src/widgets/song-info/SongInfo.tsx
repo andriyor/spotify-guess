@@ -29,14 +29,14 @@ function Related({ type, songs, trackId, busy, onAct }: LyricsData["relations"][
   return (
     <section className="flex flex-col gap-1">
       <div className="flex items-baseline justify-between gap-3">
-        <h3 className="text-[11px] font-semibold tracking-wider text-emerald-300 uppercase">
+        <h3 className="text-label font-semibold tracking-wider text-emerald-300 uppercase">
           {type} <span className="text-zinc-500">· {songs.length}</span>
         </h3>
         {/* Above the numbers: they count people reading the lyrics, not plays. */}
         {top > 0 && (
           <span
             title="Views of each song's lyrics page on Genius, not plays"
-            className="text-[11px] text-zinc-500"
+            className="text-xs text-zinc-400"
           >
             Genius lyrics views
           </span>
@@ -76,12 +76,12 @@ function Related({ type, songs, trackId, busy, onAct }: LyricsData["relations"][
                 </span>
               )}
               {s.artist && (
-                <span className="block truncate text-xs text-zinc-400">
+                <span className="block truncate text-xs text-zinc-300">
                   {s.artist}
                   {s.year && <span className="tabular-nums"> · {s.year}</span>}
                   {artistGenres[i]?.length ? (
                     <span
-                      className="text-zinc-500"
+                      className="text-zinc-400"
                       title={`${s.artist}'s genres on MusicBrainz (the artist's, not this song's)`}
                     >
                       {" · "}
@@ -102,7 +102,7 @@ function Related({ type, songs, trackId, busy, onAct }: LyricsData["relations"][
                     style={{ width: `${Math.max(6, (s.pageviews / top) * 100)}%` }}
                   />
                 </span>
-                <span className="w-9 text-right text-xs text-zinc-400 tabular-nums">
+                <span className="w-10 text-right text-xs text-zinc-400 tabular-nums">
                   <span className="sr-only">Genius lyrics page views: </span>
                   {compact.format(s.pageviews)}
                 </span>
@@ -253,7 +253,7 @@ export function SongInfo({
       ))}
       {/* Once for every list, rather than "released" on each row: a short line on a phone. */}
       {data.relations.some((r) => r.songs.some((s) => s.year)) && (
-        <p className="-mt-1 text-xs text-zinc-500">
+        <p className="-mt-1 text-xs text-zinc-400">
           Years are release dates on Genius, which can come long after the recording.
         </p>
       )}

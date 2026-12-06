@@ -43,7 +43,7 @@ function LoadMore({ onVisible, loading }: { onVisible: () => void; loading: bool
     return () => observer.disconnect();
   }, [onVisible]);
   return (
-    <p ref={ref} className="py-2 text-center text-xs text-zinc-500">
+    <p ref={ref} className="py-2 text-center text-xs text-zinc-400">
       {loading ? "Loading more…" : "\u00a0"}
     </p>
   );
@@ -110,7 +110,7 @@ function Section({
   return (
     <div className="flex flex-col gap-1">
       {/* On a phone the Playlists | Albums switch names the list instead. */}
-      <h3 className="px-2 text-[11px] font-semibold tracking-wider text-emerald-300 uppercase max-sm:sr-only">
+      <h3 className="px-2 text-label font-semibold tracking-wider text-emerald-300 uppercase max-sm:sr-only">
         {title}
       </h3>
       {items.length === 0 && <p className="text-zinc-400">None saved.</p>}
@@ -203,7 +203,7 @@ function Tracks({
           <ChevronLeft className="size-4" />
         </button>
         <span className="min-w-0 flex-1 leading-tight">
-          <span className="block text-[11px] font-semibold tracking-wider text-emerald-300 uppercase">
+          <span className="block text-label font-semibold tracking-wider text-emerald-300 uppercase">
             {collection.uri.startsWith("spotify:album:") ? "Album" : "Playlist"}
           </span>
           <span className="block truncate text-base font-bold text-zinc-100">
