@@ -463,7 +463,7 @@ class NoActiveSp(FakeSp):
     def start_playback(self, device_id=None, uris=None, context_uri=None, offset=None):
         if device_id is None:
             raise spotipy.SpotifyException(404, -1, "Player command failed: No active device found")
-        self.device_used, self.offset = device_id, offset
+        self.device_used, self.offset, self.uris = device_id, offset, uris
 
 
 def test_play_in_context_with_no_active_device():
@@ -476,6 +476,14 @@ def test_play_in_context_with_no_active_device():
     with pytest.raises(AppError) as e:
         SpotifyMusic(sp).play_in_context("spotify:album:a")
     assert e.value.status == 409 and "speaker" in e.value.detail
+
+
+def test_play_after_puts_the_song_it_came_from_first_for_previous():
+    sp = NoActiveSp()
+    sp.devs = [FakeSp.devs[1]]
+    SpotifyMusic(sp).play_after("spotify:track:from", "spotify:track:cover")
+    assert sp.uris == ["spotify:track:from", "spotify:track:cover"]
+    assert sp.offset == {"uri": "spotify:track:cover"}
 
 
 class IdleSp(NoActiveSp):

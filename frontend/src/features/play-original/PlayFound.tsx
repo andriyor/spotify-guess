@@ -4,18 +4,21 @@ import { useState } from "react";
 import type { OriginalVersion } from "../../entities/song/queries";
 import { api, type Body } from "../../shared/api/client";
 
-// Beside a sample or cover: looks it up on Spotify only when tapped (a song can list dozens), then plays it
-// within its album, or says it isn't on Spotify.
+// Beside a sample or cover: looks it up on Spotify only when tapped (a song can list dozens), then plays it with
+// the song it was found from just before it, so Previous goes back there; or says it isn't on Spotify.
 export function PlayFound({
   name,
   artist,
   busy,
   onAct,
+  backUri,
 }: {
   name: string;
   artist: string;
   busy: boolean;
   onAct: (path: string, body?: Body) => Promise<boolean>;
+  // The song whose card lists this one.
+  backUri: string;
 }) {
   const client = useQueryClient();
   const [state, setState] = useState<"idle" | "looking" | "missing" | "failed">("idle");
@@ -46,7 +49,7 @@ export function PlayFound({
         setState("missing");
         return;
       }
-      await onAct("/api/play-in-context", { track_uri: found.uri, context_uri: found.album_uri });
+      await onAct("/api/play-after", { track_uri: found.uri, back_uri: backUri });
       setState("idle");
     } catch {
       setState("failed");

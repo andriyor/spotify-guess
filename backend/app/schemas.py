@@ -37,9 +37,19 @@ class TransferRequest(BaseModel):
 CONTEXT_URI = r"^spotify:((album|playlist):[A-Za-z0-9]{22}|user:[\w.-]{1,64}:collection)$"
 
 
+TRACK_URI = r"^spotify:track:[A-Za-z0-9]{22}$"
+
+
 class PlayInContextRequest(BaseModel):
     context_uri: str = Field(pattern=CONTEXT_URI)
-    track_uri: str | None = Field(None, pattern=r"^spotify:track:[A-Za-z0-9]{22}$")
+    track_uri: str | None = Field(None, pattern=TRACK_URI)
+
+
+class PlayAfterRequest(BaseModel):
+    """A sample or cover to play, and the song it was found from, for Previous to go back to."""
+
+    track_uri: str = Field(pattern=TRACK_URI)
+    back_uri: str = Field(pattern=TRACK_URI)
 
 
 class SeekRequest(BaseModel):

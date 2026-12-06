@@ -343,6 +343,12 @@ class SpotifyMusic:
         self._start(context_uri=context_uri, offset=offset)
         self._changed()
 
+    def play_after(self, back_uri: str, track_uri: str):
+        """Play a track with the song it was found from before it, so Previous goes back to that song rather than
+        to the track's album. After the track, the album doesn't play on."""
+        self._start(uris=[back_uri, track_uri], offset={"uri": track_uri})
+        self._changed()
+
     def _start(self, device_id: str | None = None, **kwargs):
         """Start playback. With no active speaker, or the given one gone (both 404), play on the speaker picked last
         in Now playing, else on the only one there is."""

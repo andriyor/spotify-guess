@@ -7,13 +7,18 @@ import { FoldCard, LongText } from "../../shared/ui/ui";
 
 const SHOWN_RELATED = 3;
 
-type Act = { busy: boolean; onAct: (path: string, body?: Body) => Promise<boolean> };
+// trackId: the song whose card this is, for Previous to go back to from a sample or cover played here.
+type Act = {
+  trackId: string;
+  busy: boolean;
+  onAct: (path: string, body?: Body) => Promise<boolean>;
+};
 
 const compact = new Intl.NumberFormat("en", { notation: "compact" });
 
 // One relation ("Covered by"): a row per song, most viewed on Genius first (the server sorts), each with a play
 // button, the song over its artist, and its page views as a bar.
-function Related({ type, songs, busy, onAct }: LyricsData["relations"][number] & Act) {
+function Related({ type, songs, trackId, busy, onAct }: LyricsData["relations"][number] & Act) {
   const [all, setAll] = useState(false);
   const top = Math.max(0, ...songs.map((s) => s.pageviews ?? 0));
   const shown = all ? songs : songs.slice(0, SHOWN_RELATED);
@@ -29,7 +34,13 @@ function Related({ type, songs, busy, onAct }: LyricsData["relations"][number] &
             className="flex items-center gap-3 rounded-xl px-2 py-1.5 transition hover:bg-white/5"
           >
             {s.name && s.artist ? (
-              <PlayFound name={s.name} artist={s.artist} busy={busy} onAct={onAct} />
+              <PlayFound
+                name={s.name}
+                artist={s.artist}
+                busy={busy}
+                onAct={onAct}
+                backUri={`spotify:track:${trackId}`}
+              />
             ) : (
               <span className="size-8 shrink-0" />
             )}
@@ -113,7 +124,7 @@ function names(list: Array<string>, shown = 2): string {
 
 // Credits, samples and covers, and the Genius description: what's behind the song. Folded to who wrote it and
 // when it first came out.
-export function SongInfo({ data, busy, onAct }: { data: LyricsData } & Act) {
+export function SongInfo({ data, trackId, busy, onAct }: { data: LyricsData } & Act) {
   const writers = data.credits.find((c) => c.label === "Written by")?.names ?? [];
   const rows = data.credits.map(credit);
   if (
@@ -142,7 +153,7 @@ export function SongInfo({ data, busy, onAct }: { data: LyricsData } & Act) {
       {data.released?.date && <p className="text-zinc-400">First released {data.released.date}</p>}
       {rows.length > 0 && <Rows rows={rows} />}
       {data.relations.map((r) => (
-        <Related key={r.type} {...r} busy={busy} onAct={onAct} />
+        <Related key={r.type} {...r} trackId={trackId} busy={busy} onAct={onAct} />
       ))}
       {data.description && <LongText text={data.description} />}
     </FoldCard>

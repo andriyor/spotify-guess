@@ -13,7 +13,14 @@ from app.dependencies import (
     LyricsDep,
     MusicBrainzDep,
 )
-from app.schemas import CONTEXT_URI, PlayInContextRequest, SeekRequest, TransferRequest, VolumeRequest
+from app.schemas import (
+    CONTEXT_URI,
+    PlayAfterRequest,
+    PlayInContextRequest,
+    SeekRequest,
+    TransferRequest,
+    VolumeRequest,
+)
 
 router = APIRouter(prefix="/api", tags=["now playing"])
 
@@ -66,6 +73,12 @@ def find(
 @router.post("/play-in-context")
 def play_in_context(req: PlayInContextRequest, host: HostBetweenRounds):
     host.music.play_in_context(req.context_uri, req.track_uri)
+    return {"ok": True}
+
+
+@router.post("/play-after")
+def play_after(req: PlayAfterRequest, host: HostBetweenRounds):
+    host.music.play_after(req.back_uri, req.track_uri)
     return {"ok": True}
 
 
