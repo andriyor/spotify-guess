@@ -190,6 +190,18 @@ export function HomePage() {
           </svg>
           andriyor/spotify-guess on GitHub
         </a>
+        {/* GetSongBPM's API is free on condition of this link. */}
+        <p>
+          Song tempo and key by{" "}
+          <a
+            href="https://getsongbpm.com"
+            target="_blank"
+            rel="noreferrer"
+            className="text-zinc-300 underline underline-offset-2 hover:text-white"
+          >
+            GetSongBPM
+          </a>
+        </p>
         <p>
           Found a bug or have an idea?{" "}
           <a

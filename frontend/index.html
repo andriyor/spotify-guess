@@ -13,7 +13,11 @@
     <title>Listen closer, play together</title>
   </head>
   <body>
-    <div id="root"></div>
+    <!-- In the HTML itself for crawlers that don't run scripts (GetSongBPM checks its backlink); React replaces it,
+         and the home page footer shows the same link. -->
+    <div id="root">
+      <p><a href="https://getsongbpm.com">Song tempo and key by GetSongBPM</a></p>
+    </div>
     <script type="module" src="/src/app/main.tsx"></script>
   </body>
 </html>
