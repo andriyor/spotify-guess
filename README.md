@@ -549,8 +549,15 @@ Understanding the music, best value first. 1–3 are already in the Genius song 
   AcousticBrainz froze in 2022; GetSongBPM has them, with a key and a credit link.
 - [ ] Song structure: mark the chorus by finding repeated blocks of lines in the synced lyrics (neither LRCLIB
   nor Genius's API has section labels).
-- [ ] Translations for songs not in English, and explanations for lines Genius has none for (needs an AI model
-  and its API cost).
+- [ ] Links to the song's translations on Genius ("Translations: Español · Deutsch · Українська"), beside "This song on
+  Genius": the Genius song the app already fetches lists them (`translation_songs`, with language and page), so no new
+  requests and nothing scraped.
+- [ ] Translations shown in the app, and explanations for lines Genius has none for: an AI model, and its API cost.
+  Parsing sites was considered and left out: Genius's API lists translations but not their text, and its pages are
+  against its terms to scrape and often refuse servers; LyricsTranslate (the most translations, Ukrainian included) has
+  no API, forbids copying and is behind Cloudflare; Musixmatch has them only on paid commercial API plans; and
+  translations of lyrics are copyrighted like the lyrics, so showing them, rather than linking, is the risky part. No
+  site has per-line notes to stand in for Genius's: SongMeanings and the like have comment threads.
 - [ ] Songs with a similar meaning. No source gives them: Genius's recommendation endpoints answer "Action forbidden for
   current scope", Spotify stopped giving recommendations to new apps in November 2024, and Last.fm's similar tracks go
   by listening, not meaning (and need Pro). Plan: send Claude the song's Genius description and explanations, ask for
