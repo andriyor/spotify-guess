@@ -291,6 +291,20 @@ def test_original_is_none_when_it_is_the_one_playing_and_ignores_other_recording
     )
 
 
+def test_no_original_for_a_lead_single_the_same_year_and_live_in_a_title_is_not_a_live_version():
+    from app.services.music import pick_original
+
+    def souls(album, date, kind="single"):
+        return hit("Live For You", album, date, kind, ms=210_320, artist="Thee Sacred Souls")
+
+    playing = souls("Got a Story to Tell", "2024-10-04", "album")
+    found = [souls("Live For You", "2024-07-31"), souls("Waiting on the Right Time", "2024-09-10"), playing]
+    assert pick_original(playing, found) is None  # same recording, singles out months before the album
+    # A year later on a compilation, the first single counts, though it and the song say "Live".
+    best_of = souls("Best Of", "2027-01-01", "compilation")
+    assert pick_original(best_of, found)["album"] == "Live For You"
+
+
 class OriginalSp:
     def __init__(self):
         self.searches = 0

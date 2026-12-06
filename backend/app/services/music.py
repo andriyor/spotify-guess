@@ -37,11 +37,15 @@ MAX_TRAIL = 20
 
 
 def _versions(name: str) -> set[str]:
-    return {w.lower() for w in OTHER_RECORDING.findall(name)}
+    """Version words in the suffix only ("- Live", "(Demo)"), not the song's own title ("Live For You")."""
+    suffix = name.replace(clean_title(name), "", 1)
+    return {w.lower() for w in OTHER_RECORDING.findall(suffix)}
 
 
 def _on_live_album(t: dict) -> bool:
-    return bool(re.search(r"\blive\b", t["album"]["name"], re.I))
+    # A single named after the song ("Live For You") isn't a live album.
+    album = re.sub(re.escape(clean_title(t["name"])), "", t["album"]["name"], flags=re.I)
+    return bool(re.search(r"\blive\b", album, re.I))
 
 
 def _earliest(candidates: list[dict]) -> dict:
@@ -60,7 +64,8 @@ def _release(t: dict) -> dict:
 
 
 def pick_original(playing: dict, found: list[dict]) -> dict | None:
-    """The first studio release of the song playing among Spotify search results, or None if it's the one playing.
+    """The first studio release of the song playing among Spotify search results, or None if it's the one playing
+    or came out the same year (a lead single before its album).
 
     Prefers albums and singles over compilations, then the earliest release date.
     """
@@ -77,7 +82,10 @@ def pick_original(playing: dict, found: list[dict]) -> dict | None:
         )
 
     best = _earliest([t for t in found if same_song(t)] + [playing])
-    return None if best["album"]["id"] == playing["album"]["id"] else _release(best)
+    # Only an earlier year counts: singles out months before their album are the same release, not an original.
+    if best["album"]["release_date"][:4] >= playing["album"]["release_date"][:4]:
+        return None
+    return _release(best)
 
 
 def pick_release(title: str, artist: str, found: list[dict]) -> dict | None:
@@ -127,7 +135,7 @@ def track_info(t: dict) -> dict:
 class SpotifyMusic:
     def __init__(self, sp: spotipy.Spotify, clock=time.monotonic, store: Store | None = None):
         self.sp = sp
-        self.originals = Cache("original", 500, store)
+        self.originals = Cache("original-v2", 500, store)  # v2: lead singles the same year and "Live" in a title
         self.clock = clock
         self.np_lock = threading.Lock()
         self.np_cache: tuple[float, dict] | None = None  # (fetched at, now_playing result)
