@@ -112,11 +112,20 @@ def match_annotations(lines: list[str], referents: list[dict]) -> tuple[list[dic
                 break
         if spans:  # a chorus annotation shows at every repeat
             placed += [
-                {"id": i, "start": line_of[start], "end": line_of[end], "text": ref["text"], "url": ref["url"]}
+                {
+                    "id": i,
+                    "start": line_of[start],
+                    "end": line_of[end],
+                    "text": ref["text"],
+                    "url": ref["url"],
+                    "by": ref.get("by"),
+                }
                 for start, end in spans
             ]
         else:
-            unplaced.append({"id": i, "fragment": ref["fragment"], "text": ref["text"], "url": ref["url"]})
+            unplaced.append(
+                {"id": i, "fragment": ref["fragment"], "text": ref["text"], "url": ref["url"], "by": ref.get("by")}
+            )
     return placed, unplaced
 
 
@@ -126,7 +135,7 @@ class Lyrics:
     def __init__(self, genius_token: str | None, session: requests.Session | None = None, store: Store | None = None):
         self.genius_token = genius_token
         self.http = session or requests.Session()
-        self.cache = Cache("lyrics-v6", CACHE_SIZE, store)  # v6: the song's own Genius page views
+        self.cache = Cache("lyrics-v8", CACHE_SIZE, store)  # v8: an annotation sent twice kept once
         self.bios = Cache("bio", CACHE_SIZE, store)
 
     def cached(self, track_id: str) -> dict | None:
@@ -255,14 +264,29 @@ class Lyrics:
         return None
 
     def _referents(self, song_id: int) -> list[dict]:
-        out = []
+        out, seen = [], set()
         for page in range(1, MAX_REFERENT_PAGES + 1):
             refs = self._genius("/referents", song_id=song_id, text_format="plain", per_page=50, page=page)["referents"]
             for ref in refs:
                 note = (ref.get("annotations") or [{}])[0]
                 text = (note.get("body") or {}).get("plain", "").strip()
+                # Genius can send two referents for one annotation ("Chandelier" has every note twice): keep one.
+                if note.get("id") is not None and note["id"] in seen:
+                    continue
+                seen.add(note.get("id"))
                 if ref.get("classification") in SHOWN_CLASSIFICATIONS and text and ref.get("fragment"):
-                    out.append({"fragment": ref["fragment"], "text": text, "url": note.get("url") or ref.get("url")})
+                    # The artist's own explanation: Genius lists them as an author with the verified_artist role.
+                    by = next(
+                        (
+                            a["user"]["name"]
+                            for a in note.get("authors") or []
+                            if (a.get("user") or {}).get("role_for_display") == "verified_artist"
+                        ),
+                        None,
+                    )
+                    out.append(
+                        {"fragment": ref["fragment"], "text": text, "url": note.get("url") or ref.get("url"), "by": by}
+                    )
             if len(refs) < 50:
                 break
         return out

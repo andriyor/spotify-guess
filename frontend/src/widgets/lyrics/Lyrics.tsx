@@ -1,6 +1,6 @@
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import type { Annotation, LyricsData } from "../../entities/song/model";
-import { TextQuote } from "lucide-react";
+import { BadgeCheck, TextQuote } from "lucide-react";
 import { SourceLink } from "../../shared/ui/SourceLink";
 import { Card } from "../../shared/ui/ui";
 
@@ -22,6 +22,22 @@ function currentLine(data: LyricsData, positionMs: number): number {
   return current;
 }
 
+// Marks an explanation the artist wrote themselves, which Genius verifies: worth more than a fan's reading.
+function ByArtist({ name }: { name: string | null }) {
+  if (!name) {
+    return null;
+  }
+  return (
+    <p
+      className="flex items-center gap-1 text-xs font-semibold text-emerald-300"
+      title={`Written by ${name} on Genius, verified as the artist`}
+    >
+      <BadgeCheck className="size-3.5 shrink-0" aria-hidden />
+      {name} explains
+    </p>
+  );
+}
+
 function Notes({ notes, empty }: { notes: Array<Annotation>; empty: string }) {
   if (notes.length === 0) {
     return <p className="text-sm text-zinc-500">{empty}</p>;
@@ -30,6 +46,7 @@ function Notes({ notes, empty }: { notes: Array<Annotation>; empty: string }) {
     <div className="flex flex-col gap-3">
       {notes.map((n) => (
         <div key={`${n.id}-${n.start}`} className="flex flex-col gap-1">
+          <ByArtist name={n.by} />
           <p className="text-sm leading-relaxed whitespace-pre-line text-zinc-200">{n.text}</p>
           {n.url && <SourceLink href={n.url} source="genius" />}
         </div>
@@ -183,6 +200,7 @@ export function Lyrics({
               <div className="mt-2 flex flex-col gap-3">
                 {data.other_notes.map((n) => (
                   <div key={n.id}>
+                    <ByArtist name={n.by} />
                     <p className="text-zinc-300 italic">“{n.fragment}”</p>
                     <p className="leading-relaxed whitespace-pre-line text-zinc-400">{n.text}</p>
                   </div>

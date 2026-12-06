@@ -32,8 +32,15 @@ export type Annotation = {
   end: number;
   text: string;
   url: string | null;
+  by: string | null; // the artist, when they wrote this explanation themselves (verified on Genius)
 };
-export type OtherNote = { id: number; fragment: string; text: string; url: string | null };
+export type OtherNote = {
+  id: number;
+  fragment: string;
+  text: string;
+  url: string | null;
+  by: string | null;
+};
 
 export type LyricsData = {
   lines: Array<LyricLine>;

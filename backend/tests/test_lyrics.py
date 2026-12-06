@@ -171,8 +171,22 @@ def routes(hits):
                             "fragment": "I wrote your name across the water",
                             "classification": "accepted",
                             "annotations": [
-                                {"body": {"plain": "About writing in water."}, "url": "https://genius.com/a"}
+                                {
+                                    "id": 7,
+                                    "body": {"plain": "About writing in water."},
+                                    "url": "https://genius.com/a",
+                                    "authors": [
+                                        {"user": {"name": "An Editor", "role_for_display": "editor"}},
+                                        {"user": {"name": "Mara Vale", "role_for_display": "verified_artist"}},
+                                    ],
+                                }
                             ],
+                        },
+                        # Genius sends some annotations twice, under a second referent.
+                        {
+                            "fragment": "I wrote your name across the water",
+                            "classification": "accepted",
+                            "annotations": [{"id": 7, "body": {"plain": "About writing in water."}}],
                         },
                         {
                             "fragment": "Other line",
@@ -238,7 +252,8 @@ def test_lyrics_with_matched_annotations_and_description():
     assert out["lrclib_url"] == "https://lrclib.net/tracks/42"
     assert [(a["start"], a["text"]) for a in out["annotations"]] == [
         (0, "About writing in water.")
-    ]  # unreviewed one dropped
+    ]  # unreviewed one dropped, the duplicate kept once
+    assert out["annotations"][0]["by"] == "Mara Vale"  # the artist explains it, not the editor
     assert out["description"] == "A song about patience." and out["genius_url"] == "https://genius.com/song"
     assert out["credits"] == [
         {"label": "Written by", "names": ["Mara Vale", "Ines Roe"]},
