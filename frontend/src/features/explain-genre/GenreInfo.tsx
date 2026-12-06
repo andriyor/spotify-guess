@@ -2,11 +2,21 @@ import type { useGenreInfo } from "./useGenreInfo";
 
 type Genres = ReturnType<typeof useGenreInfo>;
 
+const FROM = {
+  album: "Genres of the album playing, from MusicBrainz",
+  artist: "Genres of the artist, from MusicBrainz (it has none for this album)",
+};
+
 export function GenrePills({
   genres,
+  from,
   openGenre,
   toggleGenre,
-}: { genres: Array<string> } & Pick<Genres, "openGenre" | "toggleGenre">) {
+}: {
+  genres: Array<string>;
+  // Whose genres they are, shown before the pills: they can describe the whole artist rather than this album.
+  from: "album" | "artist" | null;
+} & Pick<Genres, "openGenre" | "toggleGenre">) {
   if (genres.length === 0) {
     return null;
   }
@@ -14,9 +24,18 @@ export function GenrePills({
     // One line on a phone that scrolls sideways, fading out on the right so a chip cut there reads as "more" (the end
     // padding lets the last one scroll clear of the fade); wrapped from tablet width.
     <ul
-      aria-label="Genres"
+      aria-label={from ? FROM[from] : "Genres"}
       className="mt-1.5 flex gap-1.5 overflow-x-auto mask-r-from-85% pr-6 [scrollbar-width:none] sm:flex-wrap sm:overflow-hidden sm:mask-none sm:pr-0"
     >
+      {from && (
+        <li
+          aria-hidden
+          title={FROM[from]}
+          className="shrink-0 self-center text-[11px] font-semibold tracking-wider text-zinc-500 uppercase"
+        >
+          {from}
+        </li>
+      )}
       {genres.map((g) => (
         <li key={g} className="shrink-0">
           <button

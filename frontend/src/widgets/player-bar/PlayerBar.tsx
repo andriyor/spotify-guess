@@ -44,6 +44,8 @@ type Props = {
   np: NowPlayingState;
   positionMs: number;
   genres: Array<string>;
+  // Whose genres they are: the album playing, or the artist when MusicBrainz has none for the album.
+  genresFrom: "album" | "artist" | null;
   // The first release when Genius knows an earlier one than the edition playing.
   released: { date: string | null; year: string } | null;
   busy: boolean;
@@ -56,6 +58,7 @@ export function PlayerBar({
   np,
   positionMs: position,
   genres,
+  genresFrom,
   released,
   busy,
   onAct,
@@ -192,7 +195,7 @@ export function PlayerBar({
                   : "Start Spotify on any device"}
               </p>
             )}
-            {!np.hidden && <GenrePills genres={genres} {...genre} />}
+            {!np.hidden && <GenrePills genres={genres} from={genresFrom} {...genre} />}
             {track && !np.hidden && <PlayOriginal trackId={track.id} busy={busy} onAct={onAct} />}
           </div>
           {shown && <div className="hidden shrink-0 sm:flex">{controls("size-10")}</div>}

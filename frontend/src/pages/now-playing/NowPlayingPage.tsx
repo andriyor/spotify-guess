@@ -58,11 +58,9 @@ export function NowPlayingPage() {
   const artist = useArtist(track?.artists[0] ?? null);
   const album = useAlbumGenres(track?.artists[0] ?? null, track?.album ?? null);
   const shownArtist = artist.data ?? null;
-  const shownGenres = album.isPending
-    ? []
-    : album.data?.length
-      ? album.data
-      : (shownArtist?.genres ?? []);
+  const genresFrom = album.isPending ? null : album.data?.length ? "album" : "artist";
+  const shownGenres =
+    genresFrom === "album" ? (album.data ?? []) : genresFrom ? (shownArtist?.genres ?? []) : [];
 
   // Genius knows when the song first came out; Spotify's year is the edition playing.
   const genius = lyrics.data?.released ?? null;
@@ -116,6 +114,7 @@ export function NowPlayingPage() {
           np={np}
           positionMs={position}
           genres={np.hidden ? [] : shownGenres}
+          genresFrom={genresFrom}
           released={released}
           busy={action.isPending}
           onAct={act}
