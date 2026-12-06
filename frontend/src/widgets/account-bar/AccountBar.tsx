@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { LogOut } from "lucide-react";
 import { ME_KEY, type Me } from "../../entities/host/queries";
+import { InfoSettingsButton } from "../../features/info-settings/InfoSettingsButton";
 import { forgetLibrary } from "../../features/pick-from-library/libraryCache";
 import { api } from "../../shared/api/client";
 import { Avatar } from "../../shared/ui/ui";
@@ -32,6 +33,7 @@ export function AccountBar({ host }: { host: Me }) {
       )}
       {/* On a phone only the picture shows; the name stays for screen readers. */}
       <p className="sr-only max-w-40 truncate text-sm font-semibold sm:not-sr-only">{host.name}</p>
+      <InfoSettingsButton />
       <button
         type="button"
         title="Log out"

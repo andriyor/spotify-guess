@@ -1,3 +1,4 @@
+import { useInfoSettings } from "../../shared/lib/infoSettings";
 import type { Body } from "../../shared/api/client";
 import {
   ChevronLeft,
@@ -54,8 +55,13 @@ export function NowPlayingPage() {
 
   // Facts describe the artist, so look them up per first artist. Genres are the album's, else the artist's
   // (the server picks), shown once that answer is in.
-  const artist = useArtist(track?.artists[0] ?? null);
-  const genres = useGenres(track?.artists[0] ?? null, track?.album ?? null);
+  const [info] = useInfoSettings();
+  // A source switched off in the settings isn't asked at all.
+  const artist = useArtist(info.artist ? (track?.artists[0] ?? null) : null);
+  const genres = useGenres(
+    info.genres ? (track?.artists[0] ?? null) : null,
+    info.genres ? (track?.album ?? null) : null,
+  );
   const shownArtist = artist.data ?? null;
   const shownGenres = genres.data?.genres ?? [];
   const genresFrom = genres.data?.from ?? null;

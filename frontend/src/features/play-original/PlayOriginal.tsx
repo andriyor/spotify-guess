@@ -1,3 +1,4 @@
+import { useInfoSettings } from "../../shared/lib/infoSettings";
 import { Play } from "lucide-react";
 import { useOriginal } from "../../entities/song/queries";
 import type { Body } from "../../shared/api/client";
@@ -13,7 +14,8 @@ export function PlayOriginal({
   busy: boolean;
   onAct: (path: string, body?: Body) => Promise<boolean>;
 }) {
-  const { data: original } = useOriginal(trackId);
+  const [info] = useInfoSettings();
+  const { data: original } = useOriginal(info.firstRelease ? trackId : null);
   if (!original) {
     return null;
   }

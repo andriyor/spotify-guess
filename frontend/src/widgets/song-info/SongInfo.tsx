@@ -1,3 +1,4 @@
+import { useInfoSettings } from "../../shared/lib/infoSettings";
 import { Calendar, Eye, Music } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import type { ArtistInfo } from "../../entities/artist/model";
@@ -25,7 +26,8 @@ function Related({ type, songs, trackId, busy, onAct }: LyricsData["relations"][
   const top = Math.max(0, ...songs.map((s) => s.pageviews ?? 0));
   const shown = all ? songs : songs.slice(0, SHOWN_RELATED);
   // Only for the rows on screen: each artist costs MusicBrainz requests at one a second.
-  const artistGenres = useArtistsGenres(shown.map((s) => s.artist));
+  const [info] = useInfoSettings();
+  const artistGenres = useArtistsGenres(shown.map((s) => (info.coverGenres ? s.artist : null)));
   return (
     <section className="flex flex-col gap-1">
       <div className="flex items-baseline justify-between gap-3">
