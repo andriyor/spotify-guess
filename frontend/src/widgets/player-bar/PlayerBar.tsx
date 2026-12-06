@@ -18,6 +18,7 @@ import { GenrePanel, GenrePills } from "../../features/explain-genre/GenreInfo";
 import { useGenreInfo } from "../../features/explain-genre/useGenreInfo";
 import { LibraryButton } from "../../features/pick-from-library/LibraryPicker";
 import { PlayOriginal } from "../../features/play-original/PlayOriginal";
+import { VersionOf } from "../../features/version-of/VersionOf";
 import { DevicePicker } from "../../features/pick-device/DevicePicker";
 import { CoverButton } from "../../features/view-cover/CoverButton";
 import { Button, Card } from "../../shared/ui/ui";
@@ -197,7 +198,12 @@ export function PlayerBar({
               </p>
             )}
             {!np.hidden && <GenrePills genres={genres} from={genresFrom} {...genre} />}
-            {track && !np.hidden && <PlayOriginal trackId={track.id} busy={busy} onAct={onAct} />}
+            {track && !np.hidden && (
+              <div className="flex flex-wrap gap-x-2">
+                <VersionOf trackId={track.id} />
+                <PlayOriginal trackId={track.id} busy={busy} onAct={onAct} />
+              </div>
+            )}
           </div>
           {shown && <div className="hidden shrink-0 sm:flex">{controls("size-10")}</div>}
         </div>
