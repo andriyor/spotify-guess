@@ -143,17 +143,18 @@ export function PlayerBar({
         className="relative z-10 sm:sticky sm:top-2 flex flex-col gap-3 bg-zinc-900! p-3"
         pad={false}
       >
-        <div className="flex items-center gap-3">
+        {/* On a phone the genres and chips run full width under the cover; from tablet width they stay beside it. */}
+        <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 sm:grid-cols-[auto_minmax(0,1fr)_auto]">
           {track?.image ? (
             <CoverButton
               image={track.image}
               album={track.album}
-              className="size-14 self-start rounded-xl sm:size-16 sm:self-center"
+              className="size-14 self-start rounded-xl sm:row-span-2 sm:size-16 sm:self-center"
             />
           ) : (
-            <div className="size-14 shrink-0 self-start rounded-xl bg-white/5 sm:size-16 sm:self-center" />
+            <div className="size-14 shrink-0 self-start rounded-xl bg-white/5 sm:row-span-2 sm:size-16 sm:self-center" />
           )}
-          <div className="min-w-0 flex-1">
+          <div className="min-w-0">
             <p className="truncate font-bold">
               {np.hidden ? "A round is in progress" : (track?.name ?? "Nothing playing")}
             </p>
@@ -197,6 +198,13 @@ export function PlayerBar({
                   : "Start Spotify on any device"}
               </p>
             )}
+          </div>
+          {shown && (
+            <div className="hidden sm:col-start-3 sm:row-span-2 sm:row-start-1 sm:flex">
+              {controls("size-10")}
+            </div>
+          )}
+          <div className="col-span-2 min-w-0 sm:col-span-1 sm:col-start-2">
             {!np.hidden && <GenrePills genres={genres} from={genresFrom} {...genre} />}
             {track && !np.hidden && (
               <div className="flex flex-wrap gap-x-2">
@@ -205,7 +213,6 @@ export function PlayerBar({
               </div>
             )}
           </div>
-          {shown && <div className="hidden shrink-0 sm:flex">{controls("size-10")}</div>}
         </div>
 
         <GenrePanel genres={genres} {...genre} />
