@@ -169,12 +169,14 @@ function role(name: string, artist: ArtistInfo | null): Role | null {
   return null;
 }
 
-const credit = (c: LyricsData["credits"][number], artist: ArtistInfo | null) => ({
+const credit = (c: LyricsData["credits"][number], artist: ArtistInfo | null, cover: boolean) => ({
   label: c.label,
   value: (
     <>
       {c.names.map((name, i) => {
-        const of = WRITING.test(c.label) ? role(name, artist) : null;
+        const found = WRITING.test(c.label) ? role(name, artist) : null;
+        // On a cover an outside writer goes without saying (the "Cover of" pill says it); the act writing it doesn't.
+        const of = found?.outside && cover ? null : found;
         return (
           <span key={name}>
             {i > 0 && ", "}
@@ -216,7 +218,8 @@ export function SongInfo({
   onAct,
 }: { data: LyricsData; artist: ArtistInfo | null } & Act) {
   const writers = data.credits.find((c) => c.label === "Written by")?.names ?? [];
-  const rows = data.credits.map((c) => credit(c, artist));
+  const cover = data.relations.some((r) => r.type === "Cover of");
+  const rows = data.credits.map((c) => credit(c, artist, cover));
   if (
     rows.length === 0 &&
     data.relations.length === 0 &&
