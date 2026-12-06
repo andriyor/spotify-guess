@@ -540,4 +540,12 @@ Understanding the music, best value first. 1–3 are already in the Genius song 
   nor Genius's API has section labels).
 - [ ] Translations for songs not in English, and explanations for lines Genius has none for (needs an AI model
   and its API cost).
+- [ ] Songs with a similar meaning. No source gives them: Genius's recommendation endpoints answer "Action forbidden for
+  current scope", Spotify stopped giving recommendations to new apps in November 2024, and Last.fm's similar tracks go
+  by listening, not meaning (and need Pro). Plan: send Claude the song's Genius description and explanations, ask for
+  about eight songs on the same theme with a one-line reason each, keep only those Spotify search finds (so none is
+  invented), and show them with the same play button as covers; one call per song, cached for good, about a cent or two,
+  and an Anthropic API key in `.env`. Weaker on obscure songs, and leans to famous ones. The other way, embeddings of
+  the lyrics of every song in the library (LRCLIB) compared to the one playing, finds only songs you already have, can't
+  say why, and costs hundreds of requests and a local model, heavy on the Pi.
 - [ ] Your own notes on a song or a line, kept in `/data`.
