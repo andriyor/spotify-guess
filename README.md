@@ -250,6 +250,20 @@ tunnel (`ssh -L 8765:localhost:8765 <host>`, then open http://127.0.0.1:8765).
   LRCLIB for lyrics, Genius for explanations, credits, samples, release date and video, MusicBrainz for genres
   and artist facts, Wikidata and Wikipedia for genre descriptions. None need a key except Genius (a free token,
   optional).
+- **Samples and covers ranked by Genius page views, not Deezer** (December 2026). Spotify gives development-mode apps
+  no popularity: `popularity` is missing from search results, from a single track and from the artist (with
+  `followers`). Two sources were tried for "Covered by" on The Kinks' "I Go to Sleep (Demo)", nine covers:
+  - Deezer's public search (`api.deezer.com/search`, no key) gives each track a `rank`. It ranked 4 of 9 (Cher's 1965
+    recording isn't on Deezer), but costs one request per related song (up to 10 per relation, the first time the
+    Song card opens), under a quota of 50 requests per 5 seconds that a song with many relations can hit. It was
+    built (`/api/rank`, cached per song, looked up only once the card opens) and then removed in favour of Genius.
+  - Genius page views (`stats.pageviews`) come with the related songs in the Genius song the app already fetches, so
+    they cost no requests at all. Genius leaves out small counts, so only 3 of the 9 have one (Sia 22,100, Anika
+    17,131, Pretenders 9,876); the rest keep Genius's order after them. Each relation is sorted before it's cut to
+    10, so the best-known are kept. Page views measure reading the lyrics, not listening, and the order differs
+    (Pretenders lead on Deezer, come third on Genius).
+
+  Zero extra requests won over fuller coverage. Deezer is the way back if lesser-known songs need ranking too.
 - **Exact matches only.** Genius results count only if artist and title match, MusicBrainz only on an exact name
   with a high score, LRCLIB only within 2 seconds of the track's length, so a cover or a namesake never shows
   someone else's facts. Missing data is better than wrong data.
