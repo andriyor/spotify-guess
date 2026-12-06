@@ -143,16 +143,24 @@ function Rows({ rows }: { rows: Array<Row> }) {
 const WRITING = /writ|compos|lyric/i;
 const same = (a: string, b: string) => a.localeCompare(b, undefined, { sensitivity: "base" }) === 0;
 
-// Who a writer is to the artist playing: one of the band's members (MusicBrainz, from the artist card's look-up)
-// or the artist themselves; null for a writer from outside.
-function role(name: string, artist: ArtistInfo | null): string | null {
+// Who a writer is to the artist playing, from the artist card's MusicBrainz look-up: the artist, a band member, or
+// from outside. Nothing when MusicBrainz doesn't know who is in the act (an unknown artist, a band without members
+// listed), so a writer isn't called outside for want of data.
+function role(name: string, artist: ArtistInfo | null): { label: string; title: string } | null {
   if (!artist) {
     return null;
   }
   if (same(name, artist.name)) {
-    return "the artist";
+    return { label: "the artist", title: "The artist playing" };
   }
-  return artist.members?.some((m) => same(m.name, name)) ? artist.name : null;
+  const members = artist.members ?? [];
+  if (members.some((m) => same(m.name, name))) {
+    return { label: "band member", title: `A member of ${artist.name} (MusicBrainz)` };
+  }
+  if (artist.type === "Person" || members.length > 0) {
+    return { label: "outside writer", title: `Not ${artist.name} or a member (MusicBrainz)` };
+  }
+  return null;
 }
 
 const credit = (c: LyricsData["credits"][number], artist: ArtistInfo | null) => ({
@@ -166,14 +174,9 @@ const credit = (c: LyricsData["credits"][number], artist: ArtistInfo | null) => 
             {i > 0 && ", "}
             {name}
             {of && (
-              <span
-                className="text-zinc-500"
-                title={
-                  of === "the artist" ? "The artist playing" : `A member of ${of} (MusicBrainz)`
-                }
-              >
+              <span className="text-zinc-400" title={of.title}>
                 {" "}
-                · {of}
+                · {of.label}
               </span>
             )}
           </span>
