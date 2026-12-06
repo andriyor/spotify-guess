@@ -501,6 +501,11 @@ Understanding the music, best value first. 1–3 are already in the Genius song 
   its English Wikipedia article gives the summary).
 - [x] About the artist: a short bio (Genius), where they're from, active years and band members (MusicBrainz).
 - [x] The music video (YouTube, from the Genius song's media list).
+- [ ] Per-song genres, ahead of the album's and the artist's (see "Genres per album, else per artist; not per
+  song" in Technical decisions). Plan: Wikidata's genre (P136) for the song item performed by that artist, checked
+  to be that artist's recording so a cover doesn't take the original's. Idea, not planned: Genius's song tags
+  through FlareSolverr on the Pi. That would get around the bot protection Genius puts on its website API, against
+  its terms, and break whenever Cloudflare changes; its tags are also coarser than Wikidata's.
 - [ ] Key, tempo and time signature. Spotify stopped giving these to new apps in November 2024 and
   AcousticBrainz froze in 2022; GetSongBPM has them, with a key and a credit link.
 - [ ] Song structure: mark the chorus by finding repeated blocks of lines in the synced lyrics (neither LRCLIB
