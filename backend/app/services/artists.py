@@ -28,7 +28,19 @@ def distinct_genres(genres: list[str]) -> list[str]:
     return [g for g in genres if not any(other.casefold().endswith(f" {g.casefold()}") for other in genres)]
 
 
-TRIES = 3
+# MusicBrainz sheds load at random when busy (about half its answers a 503 on a bad day, "search-shed" mostly), so
+# a few quick retries get through where a long backoff doesn't: six tries leave about 1 in 60 failing.
+TRIES = 6
+MAX_RETRY_AFTER_S = 10
+FAILED_FOR_S = 60
+
+
+def retry_after(r) -> float:
+    """Seconds a 503 asks to wait (its Retry-After, which MusicBrainz sends as whole seconds), else one."""
+    try:
+        return min(max(float(r.headers.get("Retry-After", MIN_INTERVAL_S)), MIN_INTERVAL_S), MAX_RETRY_AFTER_S)
+    except AttributeError, TypeError, ValueError:
+        return MIN_INTERVAL_S
 
 
 def album_links(relations: list[dict]) -> dict[str, str]:
@@ -67,6 +79,32 @@ class MusicBrainz:
         self.last_call = -MIN_INTERVAL_S
         self.cache = Cache("artist-v2", CACHE_SIZE, store)  # v2: broad genres dropped
         self.album_cache = Cache("album-v3", CACHE_SIZE, store)  # v3: the album's links too, RateYourMusic included
+        self.key_locks: dict[str, threading.Lock] = {}
+        self.failed_at: dict[str, float] = {}
+
+    def _once(self, cache: Cache, key: str, find):
+        """The saved answer, else find() once. Requests for the same artist or album at once (the artist card, the
+        genres and a cover row when a song starts) share one MusicBrainz look-up instead of each searching. A failure
+        isn't saved, but for FAILED_FOR_S asking again answers None at once rather than queueing more requests on a
+        MusicBrainz that's refusing them."""
+        if (hit := cache.get(key)) is not MISS:
+            return hit
+        name = f"{cache.kind}:{key}"
+        with self.lock:  # shortcut: one lock per artist or album ever asked for, kept; a few KB per thousand
+            key_lock = self.key_locks.setdefault(name, threading.Lock())
+        with key_lock:
+            if (hit := cache.get(key)) is not MISS:  # the request ahead of this one found it
+                return hit
+            if self.clock() - self.failed_at.get(name, -FAILED_FOR_S) < FAILED_FOR_S:
+                return None
+            try:
+                value = find()
+            except requests.RequestException, KeyError, ValueError:
+                self.failed_at[name] = self.clock()
+                return None
+            self.failed_at.pop(name, None)
+            cache.put(key, value)
+            return value
 
     def _get(self, path: str, **params) -> dict:
         for attempt in range(TRIES):
@@ -79,9 +117,9 @@ class MusicBrainz:
                     f"{MUSICBRAINZ}{path}", params={**params, "fmt": "json"}, headers=HEADERS, timeout=TIMEOUT
                 )
                 if r.status_code == 503:
-                    # MusicBrainz is busy or rate limiting, often twice in a row: back off 2, then 4 seconds,
-                    # and hold every other request (other artists, other pages) back as long.
-                    self.last_call += MIN_INTERVAL_S * (2**attempt * 2 - 1)
+                    # Busy or rate limiting: wait as long as its Retry-After asks (1 second so far), holding every
+                    # other request (other artists, other pages) back as long.
+                    self.last_call += retry_after(r) - MIN_INTERVAL_S
             if r.status_code != 503 or attempt == TRIES - 1:
                 break
         r.raise_for_status()
@@ -90,90 +128,84 @@ class MusicBrainz:
     def artist(self, name: str) -> dict | None:
         """Genres (top three by votes), type, where from, active years and band members.
 
-        {} if MusicBrainz doesn't know the artist, None if the lookup failed (not cached, so asking again retries).
+        {} if MusicBrainz doesn't know the artist, None if the lookup failed (see _once).
         """
         key = normalize(name)
-        if (hit := self.cache.get(key)) is not MISS:
-            return hit
-        try:
-            query = 'artist:"{}"'.format(name.replace("\\", "\\\\").replace('"', '\\"'))
-            found = self._get("/artist/", query=query, limit=5)["artists"]
-            # Only an exact name match: a near miss would show another band's facts.
-            match = next((a for a in found if normalize(a["name"]) == key and a.get("score", 0) >= 90), None)
-            info = {}
-            if match:
-                a = self._get(f"/artist/{match['id']}", inc="genres+artist-rels")
-                ranked = sorted(a.get("genres", []), key=lambda g: -g.get("count", 0))
-                life = a.get("life-span") or {}
-                info = {
-                    "genres": distinct_genres([g["name"] for g in ranked[:TOP]]),  # not refilled: fewer, shorter chips
-                    "type": a.get("type"),  # "Group", "Person", ...
-                    "area": (a.get("area") or {}).get("name"),
-                    "begin_area": (a.get("begin-area") or {}).get("name"),
-                    "begin": life.get("begin"),
-                    "end": life.get("end"),
-                    "ended": bool(life.get("ended")),
-                    "musicbrainz_url": f"https://musicbrainz.org/artist/{match['id']}",
-                    "members": [
-                        {
-                            "name": r["artist"]["name"],
-                            "begin": r.get("begin"),
-                            "end": r.get("end"),
-                            "ended": bool(r.get("ended")),
-                        }
-                        for r in a.get("relations", [])
-                        if r.get("type") == "member of band" and r.get("direction") == "backward"
-                    ],
-                }
-        except requests.RequestException, KeyError, ValueError:
-            return None
-        self.cache.put(key, info)
+        return self._once(self.cache, key, lambda: self._find_artist(name))
+
+    def _find_artist(self, name: str) -> dict:
+        query = 'artist:"{}"'.format(name.replace("\\", "\\\\").replace('"', '\\"'))
+        found = self._get("/artist/", query=query, limit=5)["artists"]
+        # Only an exact name match: a near miss would show another band's facts.
+        match = next((a for a in found if normalize(a["name"]) == normalize(name) and a.get("score", 0) >= 90), None)
+        info = {}
+        if match:
+            a = self._get(f"/artist/{match['id']}", inc="genres+artist-rels")
+            ranked = sorted(a.get("genres", []), key=lambda g: -g.get("count", 0))
+            life = a.get("life-span") or {}
+            info = {
+                "genres": distinct_genres([g["name"] for g in ranked[:TOP]]),  # not refilled: fewer, shorter chips
+                "type": a.get("type"),  # "Group", "Person", ...
+                "area": (a.get("area") or {}).get("name"),
+                "begin_area": (a.get("begin-area") or {}).get("name"),
+                "begin": life.get("begin"),
+                "end": life.get("end"),
+                "ended": bool(life.get("ended")),
+                "musicbrainz_url": f"https://musicbrainz.org/artist/{match['id']}",
+                "members": [
+                    {
+                        "name": r["artist"]["name"],
+                        "begin": r.get("begin"),
+                        "end": r.get("end"),
+                        "ended": bool(r.get("ended")),
+                    }
+                    for r in a.get("relations", [])
+                    if r.get("type") == "member of band" and r.get("direction") == "backward"
+                ],
+            }
         return info
 
     def album(self, artist: str, album: str) -> dict | None:
         """{"genres", "links"}: the album's top three genres by votes, more telling than the artist's when their albums
         differ, and its links worth reading (album_links).
 
-        Empty if MusicBrainz doesn't know the album (show the artist's genres instead), None if the lookup failed (not
-        cached, so asking again retries). The album's title is matched without Spotify's "(Deluxe Edition)" or
+        Empty if MusicBrainz doesn't know the album (show the artist's genres instead), None if the lookup failed (see
+        _once). The album's title is matched without Spotify's "(Deluxe Edition)" or
         "- Remastered", and only exactly, so a compilation or a namesake lends nothing.
         """
         title = clean_title(album)
         key = f"{normalize(artist)}:{normalize(title)}"
-        if (hit := self.album_cache.get(key)) is not MISS:
-            return hit
+        return self._once(self.album_cache, key, lambda: self._find_album(artist, title))
+
+    def _find_album(self, artist: str, title: str) -> dict:
         escape = lambda s: s.replace("\\", "\\\\").replace('"', '\\"')  # noqa: E731
-        try:
-            found = self._get(
-                "/release-group/", query=f'releasegroup:"{escape(title)}" AND artist:"{escape(artist)}"', limit=5
-            )["release-groups"]
-            same = [
-                g
-                for g in found
-                if normalize(g["title"]) == normalize(title)
-                and any(normalize(c.get("name", "")) == normalize(artist) for c in g.get("artist-credit", []))
-            ]
-            # A title can be an album, a later single and a live or compilation release: the plain album, earliest.
-            match = min(
-                same,
-                key=lambda g: (
-                    bool(g.get("secondary-types")),
-                    g.get("primary-type") != "Album",
-                    g.get("first-release-date") or "9999",
-                ),
-                default=None,
-            )
-            info = {"genres": [], "links": {}}
-            if match:
-                group = self._get(f"/release-group/{match['id']}", inc="genres+url-rels")
-                ranked = sorted(group.get("genres", []), key=lambda g: -g.get("count", 0))
-                info = {
-                    "genres": distinct_genres([g["name"] for g in ranked[:TOP]]),
-                    "links": album_links(group.get("relations", [])),
-                }
-        except requests.RequestException, KeyError, ValueError:
-            return None
-        self.album_cache.put(key, info)
+        found = self._get(
+            "/release-group/", query=f'releasegroup:"{escape(title)}" AND artist:"{escape(artist)}"', limit=5
+        )["release-groups"]
+        same = [
+            g
+            for g in found
+            if normalize(g["title"]) == normalize(title)
+            and any(normalize(c.get("name", "")) == normalize(artist) for c in g.get("artist-credit", []))
+        ]
+        # A title can be an album, a later single and a live or compilation release: the plain album, earliest.
+        match = min(
+            same,
+            key=lambda g: (
+                bool(g.get("secondary-types")),
+                g.get("primary-type") != "Album",
+                g.get("first-release-date") or "9999",
+            ),
+            default=None,
+        )
+        info = {"genres": [], "links": {}}
+        if match:
+            group = self._get(f"/release-group/{match['id']}", inc="genres+url-rels")
+            ranked = sorted(group.get("genres", []), key=lambda g: -g.get("count", 0))
+            info = {
+                "genres": distinct_genres([g["name"] for g in ranked[:TOP]]),
+                "links": album_links(group.get("relations", [])),
+            }
         return info
 
     def genres(self, artist: str, album: str) -> dict | None:

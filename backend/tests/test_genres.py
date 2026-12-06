@@ -4,8 +4,8 @@ from app.services.artists import MusicBrainz, distinct_genres
 
 
 class Resp:
-    def __init__(self, data, status=200):
-        self.data, self.status_code = data, status
+    def __init__(self, data, status=200, headers=None):
+        self.data, self.status_code, self.headers = data, status, headers or {}
 
     def json(self):
         return self.data
@@ -215,21 +215,31 @@ def test_a_busy_answer_is_retried():
     http = Busy([{"id": "z7", "name": "Zero 7", "score": 100}], [{"name": "downtempo", "count": 1}])
     g, slept = make(http)
     assert g.artist("Zero 7")["genres"] == ["downtempo"]
-    assert slept == [2.0, 1.0]  # the retry backs off 2 seconds; the follow-up lookup waits the usual one
+    assert slept == [1.0, 1.0]  # the retry waits the second Retry-After asks; the follow-up lookup the usual one
 
 
-def test_busy_answers_back_off_longer_each_time():
+def test_busy_answers_wait_what_retry_after_asks_and_give_up_after_six_tries():
     class Busy(FakeHttp):
+        def __init__(self, busy, *a, wait="3"):
+            super().__init__(*a)
+            self.busy, self.wait = busy, wait
+
         def get(self, url, params=None, headers=None, timeout=None):
-            if len(self.calls) < 2:
+            if len(self.calls) < self.busy:
                 self.calls.append(url)
-                return Resp({}, 503)
+                return Resp({}, 503, {"Retry-After": self.wait})
             return super().get(url, params, headers, timeout)
 
-    http = Busy([{"id": "z7", "name": "Zero 7", "score": 100}], [{"name": "downtempo", "count": 1}])
-    g, slept = make(http)
+    zero7 = [{"id": "z7", "name": "Zero 7", "score": 100}], [{"name": "downtempo", "count": 1}]
+    g, slept = make(Busy(2, *zero7))
     assert g.artist("Zero 7")["genres"] == ["downtempo"]
-    assert slept == [2.0, 4.0, 1.0]
+    assert slept == [3.0, 3.0, 1.0]  # Retry-After: 3 twice, then the usual second before the look-up
+    g, slept = make(Busy(1, *zero7, wait="soon"))
+    g.artist("Zero 7")
+    assert slept == [1.0, 1.0]  # a Retry-After that isn't a number: one second
+    http = Busy(99, *zero7)
+    g, _ = make(http)
+    assert g.artist("Zero 7") is None and len(http.calls) == 6
 
 
 def test_broad_genre_is_dropped_beside_a_narrower_one():
@@ -299,3 +309,33 @@ def test_album_links_allmusic_the_bbc_review_rateyourmusic_and_wikipedia():
         "wikipedia": "https://www.wikidata.org/wiki/Special:GoToLinkedPage/enwiki/Q959188",
     }
     assert http.calls[1][1]["inc"] == "genres+url-rels"  # the same request as the genres
+
+
+def test_the_same_artist_asked_for_at_once_is_looked_up_once():
+    import time
+    from concurrent.futures import ThreadPoolExecutor
+
+    class Slow(FakeHttp):
+        def get(self, url, params=None, headers=None, timeout=None):
+            time.sleep(0.05)  # long enough for the other requests to arrive while this one is out
+            return super().get(url, params, headers, timeout)
+
+    http = Slow([{"id": "z7", "name": "Zero 7", "score": 100}], [{"name": "downtempo", "count": 1}])
+    g, _ = make(http)
+    with ThreadPoolExecutor(4) as pool:
+        found = list(pool.map(g.artist, ["Zero 7", "zero 7", "Zero 7", "ZERO 7"]))
+    assert [f["genres"] for f in found] == [["downtempo"]] * 4
+    assert len(http.calls) == 2  # one search and one look-up, not four of each
+
+
+def test_a_failure_is_remembered_for_a_minute_then_tried_again():
+    t = [0.0]
+    http = FakeHttp([], fail=True)
+    g = MusicBrainz(http, sleep=lambda s: t.__setitem__(0, t[0] + s), clock=lambda: t[0])
+    assert g.artist("Zero 7") is None
+    asked = len(http.calls)
+    assert g.artist("Zero 7") is None and len(http.calls) == asked  # no new request while MusicBrainz refuses
+    assert g.album("Zero 7", "Simple Things") is None and len(http.calls) == asked + 1  # another look-up still goes
+    t[0] += 61
+    http.fail, http.artists = False, [{"id": "z7", "name": "Zero 7", "score": 100}]
+    assert g.artist("Zero 7") == g.cache.get("zero 7") and len(http.calls) > asked + 1
