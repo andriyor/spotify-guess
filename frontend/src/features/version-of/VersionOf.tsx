@@ -4,7 +4,7 @@ import { useLyrics } from "../../entities/song/queries";
 // Genius's relations that make the playing song another artist's or another take's version of a song.
 const VERSION_OF = ["Cover of", "Remix of", "Live version of"];
 
-// "Cover of · I Go to Sleep (Demo) · The Kinks · 1998" under the title, so a cover reads as one at a glance. From the
+// "Cover of · I Go to Sleep (Demo) · The Kinks" under the title, so a cover reads as one at a glance. From the
 // lyrics the page already loads (same query, no extra request); the Song card lists it with a play button.
 export function VersionOf({ trackId }: { trackId: string }) {
   const { data } = useLyrics(trackId);
@@ -13,7 +13,9 @@ export function VersionOf({ trackId }: { trackId: string }) {
   if (!relation || !song) {
     return null;
   }
-  const what = [song.name ?? song.title, song.artist, song.year].filter(Boolean).join(" · ");
+  // No year: Genius dates the release, which for an original can be decades after the recording (the Kinks demo
+  // of 1965 came out in 1998), so it read as older covers coming before their original.
+  const what = [song.name ?? song.title, song.artist].filter(Boolean).join(" · ");
   return (
     <p
       title={`${relation.type} ${song.title}`}

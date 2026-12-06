@@ -251,6 +251,12 @@ export function SongInfo({
       {data.relations.map((r) => (
         <Related key={r.type} {...r} trackId={trackId} busy={busy} onAct={onAct} />
       ))}
+      {/* Once for every list, rather than "released" on each row: a short line on a phone. */}
+      {data.relations.some((r) => r.songs.some((s) => s.year)) && (
+        <p className="-mt-1 text-xs text-zinc-500">
+          Years are release dates on Genius, which can come long after the recording.
+        </p>
+      )}
       {data.description && <LongText text={data.description} />}
     </FoldCard>
   );
