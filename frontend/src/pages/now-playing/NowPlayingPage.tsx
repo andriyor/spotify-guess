@@ -9,7 +9,7 @@ import {
 } from "lucide-react";
 import { useEffect, useEffectEvent, useState } from "react";
 import type { ArtistInfo } from "../../entities/artist/model";
-import { useAlbumGenres, useArtist } from "../../entities/artist/queries";
+import { useArtist, useGenres } from "../../entities/artist/queries";
 import type { LyricsData } from "../../entities/song/model";
 import { useLyrics, useNowPlaying, usePlayerControl } from "../../entities/song/queries";
 import { LibraryInline } from "../../features/pick-from-library/LibraryPicker";
@@ -52,15 +52,13 @@ export function NowPlayingPage() {
 
   const lyrics = useLyrics(track?.id ?? null);
 
-  // Facts describe the artist, so look them up per first artist. Genres come from the album playing when
-  // MusicBrainz has them (an artist's albums can differ a lot; it has few genres per song), else the artist's.
-  // Nothing shows until the album answers, so the pills don't switch from the artist's a moment later.
+  // Facts describe the artist, so look them up per first artist. Genres are the album's, else the artist's
+  // (the server picks), shown once that answer is in.
   const artist = useArtist(track?.artists[0] ?? null);
-  const album = useAlbumGenres(track?.artists[0] ?? null, track?.album ?? null);
+  const genres = useGenres(track?.artists[0] ?? null, track?.album ?? null);
   const shownArtist = artist.data ?? null;
-  const genresFrom = album.isPending ? null : album.data?.length ? "album" : "artist";
-  const shownGenres =
-    genresFrom === "album" ? (album.data ?? []) : genresFrom ? (shownArtist?.genres ?? []) : [];
+  const shownGenres = genres.data?.genres ?? [];
+  const genresFrom = genres.data?.from ?? null;
 
   // Genius knows when the song first came out; Spotify's year is the edition playing.
   const genius = lyrics.data?.released ?? null;

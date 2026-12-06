@@ -224,3 +224,20 @@ def test_broad_genre_is_dropped_beside_a_narrower_one():
     # Whole words only.
     assert distinct_genres(["downtempo", "electronic", "electronica"]) == ["downtempo", "electronic", "electronica"]
     assert distinct_genres([]) == []
+
+
+def test_genres_are_the_albums_else_the_artists_and_say_which():
+    g = MusicBrainz(FakeHttp([]))
+    artist = {"genres": ["pop", "electropop"]}
+
+    def with_lookups(album, facts):
+        g.album_genres = lambda a, al: album
+        g.artist = lambda a: facts
+        return g.genres("Sia", "Some People Have REAL Problems")
+
+    assert with_lookups(["pop", "rock"], artist) == {"genres": ["pop", "rock"], "from": "album"}
+    assert with_lookups([], artist) == {"genres": ["pop", "electropop"], "from": "artist"}
+    assert with_lookups(None, artist) == {"genres": ["pop", "electropop"], "from": "artist"}  # album lookup failed
+    assert with_lookups([], {}) == {"genres": [], "from": None}  # MusicBrainz knows neither
+    assert with_lookups([], None) == {"genres": [], "from": None}  # artist failed, but the album answered
+    assert with_lookups(None, None) is None  # both failed: the route answers 502

@@ -147,6 +147,19 @@ class MusicBrainz:
         self.album_cache.put(key, genres)
         return genres
 
+    def genres(self, artist: str, album: str) -> dict | None:
+        """{"genres", "from"}: the album's genres when MusicBrainz has them, else the artist's, and which ("album",
+        "artist", or None when neither has any). A failed album lookup falls back to the artist too; None only when
+        both lookups failed."""
+        album_genres = self.album_genres(artist, album)
+        if album_genres:
+            return {"genres": album_genres, "from": "album"}
+        facts = self.artist(artist)
+        if facts is None and album_genres is None:
+            return None
+        artist_genres = (facts or {}).get("genres", [])
+        return {"genres": artist_genres, "from": "artist" if artist_genres else None}
+
 
 WIKIDATA = "https://www.wikidata.org/w/api.php"
 WIKIPEDIA_SUMMARY = "https://en.wikipedia.org/api/rest_v1/page/summary/"
