@@ -77,6 +77,7 @@ function Related({ type, songs, trackId, busy, onAct }: LyricsData["relations"][
               {s.artist && (
                 <span className="block truncate text-xs text-zinc-400">
                   {s.artist}
+                  {s.year && <span className="tabular-nums"> · {s.year}</span>}
                   {artistGenres[i]?.length ? (
                     <span
                       className="text-zinc-500"

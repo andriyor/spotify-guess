@@ -126,7 +126,7 @@ class Lyrics:
     def __init__(self, genius_token: str | None, session: requests.Session | None = None, store: Store | None = None):
         self.genius_token = genius_token
         self.http = session or requests.Session()
-        self.cache = Cache("lyrics-v4", CACHE_SIZE, store)  # v4: related songs with title, artist and page views
+        self.cache = Cache("lyrics-v5", CACHE_SIZE, store)  # v5: related songs with their year
         self.bios = Cache("bio", CACHE_SIZE, store)
 
     def cached(self, track_id: str) -> dict | None:
@@ -290,6 +290,7 @@ class Lyrics:
                         "artist": (x.get("primary_artist") or {}).get("name"),
                         # Genius leaves out small counts, so many songs have none.
                         "pageviews": (x.get("stats") or {}).get("pageviews"),
+                        "year": (x.get("release_date_components") or {}).get("year"),  # often missing
                     }
                     # Most viewed first, before the cut, so the best known are kept; the rest in Genius's order
                     # (a stable sort).

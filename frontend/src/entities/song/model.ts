@@ -56,6 +56,7 @@ export type LyricsData = {
       name: string | null;
       artist: string | null;
       pageviews: number | null;
+      year: number | null; // first release, from Genius; often missing
     }>;
   }>;
 };

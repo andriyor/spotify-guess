@@ -213,6 +213,7 @@ def routes(hits):
                                         "title": "Hit",
                                         "primary_artist": {"name": "Star"},
                                         "stats": {"pageviews": 22100},
+                                        "release_date_components": {"year": 2008, "month": 1, "day": 8},
                                     },
                                 ],
                             },
@@ -256,6 +257,7 @@ def test_lyrics_with_matched_annotations_and_description():
                     "name": "Hit",
                     "artist": "Star",
                     "pageviews": 22100,
+                    "year": 2008,
                 },
                 {
                     "title": "Old Tune by Someone",
@@ -263,6 +265,7 @@ def test_lyrics_with_matched_annotations_and_description():
                     "name": "Old Tune",
                     "artist": "Someone",
                     "pageviews": None,
+                    "year": None,
                 },
             ],
         }
