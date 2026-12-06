@@ -10,7 +10,7 @@ from urllib.parse import quote
 import requests
 
 from app.services.cache import MISS, Cache, Store
-from app.services.text import normalize
+from app.services.text import clean_title, normalize
 
 MUSICBRAINZ = "https://musicbrainz.org/ws/2"
 # MusicBrainz asks every client for at most one request per second and a User-Agent in exactly the form
@@ -44,6 +44,7 @@ class MusicBrainz:
         self.lock = threading.Lock()
         self.last_call = -MIN_INTERVAL_S
         self.cache = Cache("artist-v2", CACHE_SIZE, store)  # v2: broad genres dropped
+        self.album_cache = Cache("album-genres", CACHE_SIZE, store)
 
     def _get(self, path: str, **params) -> dict:
         for attempt in range(TRIES):
@@ -103,6 +104,48 @@ class MusicBrainz:
             return None
         self.cache.put(key, info)
         return info
+
+    def album_genres(self, artist: str, album: str) -> list[str] | None:
+        """The album's top three genres by votes, more telling than the artist's when their albums differ.
+
+        [] if MusicBrainz doesn't know the album or has no genres for it (show the artist's instead), None if the
+        lookup failed (not cached, so asking again retries). The album's title is matched without Spotify's
+        "(Deluxe Edition)" or "- Remastered", and only exactly, so a compilation or a namesake lends nothing.
+        """
+        title = clean_title(album)
+        key = f"{normalize(artist)}:{normalize(title)}"
+        if (hit := self.album_cache.get(key)) is not MISS:
+            return hit
+        escape = lambda s: s.replace("\\", "\\\\").replace('"', '\\"')  # noqa: E731
+        try:
+            found = self._get(
+                "/release-group/", query=f'releasegroup:"{escape(title)}" AND artist:"{escape(artist)}"', limit=5
+            )["release-groups"]
+            same = [
+                g
+                for g in found
+                if normalize(g["title"]) == normalize(title)
+                and any(normalize(c.get("name", "")) == normalize(artist) for c in g.get("artist-credit", []))
+            ]
+            # A title can be an album, a later single and a live or compilation release: the plain album, earliest.
+            match = min(
+                same,
+                key=lambda g: (
+                    bool(g.get("secondary-types")),
+                    g.get("primary-type") != "Album",
+                    g.get("first-release-date") or "9999",
+                ),
+                default=None,
+            )
+            genres = []
+            if match:
+                group = self._get(f"/release-group/{match['id']}", inc="genres")
+                ranked = sorted(group.get("genres", []), key=lambda g: -g.get("count", 0))
+                genres = distinct_genres([g["name"] for g in ranked[:TOP]])
+        except requests.RequestException, KeyError, ValueError:
+            return None
+        self.album_cache.put(key, genres)
+        return genres
 
 
 WIKIDATA = "https://www.wikidata.org/w/api.php"

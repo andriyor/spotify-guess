@@ -12,3 +12,17 @@ export const useArtist = (name: string | null) =>
     retry: 3,
     retryDelay: 5000,
   });
+
+// The playing album's genres (MusicBrainz); [] when it has none, and the page shows the artist's instead.
+export const useAlbumGenres = (artist: string | null, album: string | null) =>
+  useQuery({
+    queryKey: ["album-genres", artist, album],
+    queryFn: () =>
+      api<{ genres: Array<string> }>(
+        `/api/album-genres?${new URLSearchParams({ artist: artist ?? "", album: album ?? "" })}`,
+      ).then((d) => d.genres),
+    enabled: artist !== null && album !== null,
+    staleTime: Infinity,
+    retry: 3,
+    retryDelay: 5000,
+  });

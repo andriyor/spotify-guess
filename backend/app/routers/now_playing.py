@@ -115,6 +115,20 @@ def get_artist(
     return {"name": name, **facts, **(bio or {})}
 
 
+@router.get("/album-genres")
+def album_genres(
+    _: HostBetweenRounds,  # genres narrow down the answer too
+    musicbrainz: MusicBrainzDep,
+    artist: str = Query(min_length=1, max_length=200),
+    album: str = Query(min_length=1, max_length=200),
+):
+    """The playing album's genres (MusicBrainz); empty when it has none, so the page shows the artist's."""
+    genres = musicbrainz.album_genres(artist, album)
+    if genres is None:
+        raise HTTPException(502, "MusicBrainz didn't answer, try again")
+    return {"genres": genres}
+
+
 @router.get("/genre")
 def describe_genre(_: CurrentHost, genre_info: GenreInfoDep, name: str = Query(min_length=1, max_length=100)):
     try:

@@ -96,6 +96,63 @@ def test_network_errors_are_not_cached():
     assert g.cache.memory == {}
 
 
+class AlbumHttp:
+    def __init__(self, groups, genres=None, fail=False):
+        self.groups, self.genres, self.fail, self.calls = groups, genres or [], fail, []
+
+    def get(self, url, params=None, headers=None, timeout=None):
+        self.calls.append((url, params))
+        if self.fail:
+            raise requests.ConnectionError("offline")
+        if url.endswith("/release-group/"):
+            return Resp({"release-groups": self.groups})
+        return Resp({"genres": self.genres})
+
+
+def group(title, artist, gid="rg"):
+    return {"id": gid, "title": title, "artist-credit": [{"name": artist}]}
+
+
+def test_album_genres_match_the_album_without_spotifys_edition_suffix():
+    http = AlbumHttp(
+        [group("Kinda Kinks: The Best Of", "The Kinks", "best"), group("Kinda Kinks", "The Kinks", "kk")],
+        [{"name": "garage rock", "count": 1}, {"name": "rock", "count": 3}, {"name": "pop rock", "count": 2}],
+    )
+    g, _ = make(http)
+    assert g.album_genres("The Kinks", "Kinda Kinks (Deluxe)") == ["pop rock", "garage rock"]  # "rock" is in "pop rock"
+    assert http.calls[0][1]["query"] == 'releasegroup:"Kinda Kinks" AND artist:"The Kinks"'
+    assert http.calls[1][0].endswith("/release-group/kk")  # the exact title, not the compilation
+    g.album_genres("the kinks", "Kinda Kinks")
+    assert len(http.calls) == 2  # cached
+
+
+def test_album_genres_prefer_the_studio_album_over_a_namesake_single_or_live_release():
+    def rg(gid, kind, extra, date):
+        return {**group("Wish You Were Here", "Pink Floyd", gid), "primary-type": kind, "secondary-types": extra,
+                "first-release-date": date}  # fmt: skip
+
+    http = AlbumHttp(
+        [
+            rg("single", "Single", None, "2013-06-14"),
+            rg("best-of", "Album", ["Compilation"], "2013"),
+            rg("live", "Single", ["Live"], "1995-07-20"),
+            rg("studio", "Album", None, "1975-09-12"),
+        ],
+        [{"name": "art rock", "count": 5}],
+    )
+    g, _ = make(http)
+    assert g.album_genres("Pink Floyd", "Wish You Were Here") == ["art rock"]
+    assert http.calls[1][0].endswith("/release-group/studio")
+
+
+def test_album_by_another_artist_gives_no_genres_and_a_failure_isnt_cached():
+    g, _ = make(AlbumHttp([group("Destiny", "Destiny's Child")], [{"name": "r&b", "count": 5}]))
+    assert g.album_genres("Zero 7", "Destiny") == []
+    g, _ = make(AlbumHttp([], fail=True))
+    assert g.album_genres("Zero 7", "Simple Things") is None
+    assert g.album_cache.memory == {}
+
+
 from app.services.artists import GenreInfo  # noqa: E402
 
 
