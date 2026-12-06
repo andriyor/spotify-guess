@@ -15,7 +15,7 @@ from app.services.text import clean_title, normalize
 MUSICBRAINZ = "https://musicbrainz.org/ws/2"
 # MusicBrainz asks every client for at most one request per second and a User-Agent in exactly the form
 # "Name/version ( contact )"; without the version it answers 503.
-HEADERS = {"User-Agent": "spotify-guess/0.1 ( https://github.com/andriyor/spotify-guess )"}
+HEADERS = {"User-Agent": "listen-closer/0.1 ( https://github.com/andriyor/spotify-guess )"}
 MIN_INTERVAL_S = 1.0
 TIMEOUT = 8
 CACHE_SIZE = 500

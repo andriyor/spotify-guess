@@ -11,7 +11,7 @@ from app.services.text import clean_title, normalize
 
 LRCLIB = "https://lrclib.net/api"
 GENIUS = "https://api.genius.com"
-HEADERS = {"User-Agent": "spotify-guess"}
+HEADERS = {"User-Agent": "listen-closer"}
 TIMEOUT = 8
 CACHE_SIZE = 100
 MAX_REFERENT_PAGES = 5

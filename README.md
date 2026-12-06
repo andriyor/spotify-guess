@@ -1,6 +1,7 @@
-# spotify-guess
+# Listen closer, play together
 
-Two things in one web app, both on your own Spotify:
+Two things in one web app, both on your own Spotify (the repository and the Pi service are still named
+`spotify-guess`):
 
 - **Now playing**: follow whatever your Spotify plays, with synced lyrics, what the lines mean, credits, the artist,
   the first release and the video, for listening closely to a song.
@@ -9,7 +10,9 @@ Two things in one web app, both on your own Spotify:
 
 Hosts log in with Spotify; players only need the room link. Here it runs at https://spotify.oreh.uk.
 
-## The goal of Now playing
+## Now playing
+
+### The goal
 
 Meaningful listening, not discovery. Spotify's own app is built to keep you moving to the next thing: home feeds,
 recommendations, autoplay, podcasts and promotions around every song. Now playing does the opposite. It stays on the
@@ -18,43 +21,7 @@ wrote and played it, where it came from) and nothing else. You pick what to play
 albums; it doesn't suggest what to play next. New features for the tab are judged by that: do they help you hear
 this song better, or are they one more thing to look at?
 
-## Hosts and players
-
-- **Hosts** log in with Spotify on the home page. While the Spotify app is in development mode, only accounts added
-  in the Spotify dashboard (User Management) can log in, which makes that list the allow-list: to let someone host,
-  the app's owner adds their name and their Spotify account's email there (see Setup for the limits). Anyone else
-  can host with a Spotify app of their own (see below). Each host plays on their own account and speakers, and stays
-  logged in for 30 days. The account bar at the top shows who is logged in.
-- **Your own Spotify app**, for hosts not on the list: **Not on the list?** on the home page links to Spotify's Create
-  app form, shows the redirect URI to add (`<this site>/api/callback`, tick **Web API**) and takes the app's Client ID.
-  They need no place on anyone's list and use their own app's quota, like
-  [Spotifast](https://github.com/crmne/spotifast). The usual login button switches them back to this site's app.
-- **Rooms**: a host creates a room and shares its link (`#/r/<code>`). One room per host: **New room** ends the old
-  one, and its link stops working.
-- **Players** open the link and join with a name. No Spotify account, no login, nothing to add in the dashboard.
-- Only the host sees the room's settings (playlist and speaker, since they use the host's Spotify) and the
-  **Now playing** tab. Starting the next song, buzzing and judging are open to everyone in the room.
-
-## How to play
-
-1. Everyone opens the room link and joins with a name. Joining again with the same name keeps that score.
-2. The host pastes a playlist link; anyone presses **Play a song**. The title stays hidden.
-3. Points start at 12 and drop by 1 every 5 seconds. After 60 seconds the song is revealed and nobody scores.
-4. Buzz with **Title**, **Artist** or **Both**, whichever you know. **Both** is worth the points on the timer;
-   the title or the artist alone is worth half, rounded up. The first player to press wins the buzz, the music
-   pauses, and that player says the answer out loud. The other players see the song and what was claimed, and mark
-   **Correct** (the buzzer gets the points) or **Wrong** (−1). Claiming Both and getting only one right counts as
-   wrong. If you're the only player, you judge yourself.
-5. Press **I don't know** to give up for the round, after which you can't buzz. Once every player has
-   given up, the song is revealed with no points.
-
-**New game** (shown between rounds) resets every score to 0 and keeps the players and playlist.
-**Speaker** (shown to the host between rounds) lists the Spotify Connect devices on the host's account and plays the
-game on the one picked. Until someone picks one, the game uses the device that is active in Spotify (the one playing most
-recently); if none is, Play asks you to pick a speaker. Phones and computers only appear while their Spotify app
-is open, and their Spotify app shows the song title, so a speaker keeps the answer hidden.
-Rooms and games live in memory, so restarting the container ends every room: hosts stay logged in, but create a new
-room and share the new link.
+### What it shows
 
 **Now playing** (hosts only) follows whatever the host's Spotify plays, on any device: play/pause, skip, seek, the
 speaker's volume (a slider, since a web page can't hear a phone's volume buttons; hidden for speakers that don't take
@@ -129,6 +96,46 @@ line, such as ones about a whole "[Intro]", are listed under **More notes** belo
 wrote themselves (a verified artist on Genius) is marked "✓ Sia explains". Genius sends some explanations twice, under
 two highlighted spans; each shows once.
 
+## The game
+
+### How to play
+
+1. Everyone opens the room link and joins with a name. Joining again with the same name keeps that score.
+2. The host pastes a playlist link; anyone presses **Play a song**. The title stays hidden.
+3. Points start at 12 and drop by 1 every 5 seconds. After 60 seconds the song is revealed and nobody scores.
+4. Buzz with **Title**, **Artist** or **Both**, whichever you know. **Both** is worth the points on the timer;
+   the title or the artist alone is worth half, rounded up. The first player to press wins the buzz, the music
+   pauses, and that player says the answer out loud. The other players see the song and what was claimed, and mark
+   **Correct** (the buzzer gets the points) or **Wrong** (−1). Claiming Both and getting only one right counts as
+   wrong. If you're the only player, you judge yourself.
+5. Press **I don't know** to give up for the round, after which you can't buzz. Once every player has
+   given up, the song is revealed with no points.
+
+**New game** (shown between rounds) resets every score to 0 and keeps the players and playlist.
+**Speaker** (shown to the host between rounds) lists the Spotify Connect devices on the host's account and plays the
+game on the one picked. Until someone picks one, the game uses the device that is active in Spotify (the one playing most
+recently); if none is, Play asks you to pick a speaker. Phones and computers only appear while their Spotify app
+is open, and their Spotify app shows the song title, so a speaker keeps the answer hidden.
+Rooms and games live in memory, so restarting the container ends every room: hosts stay logged in, but create a new
+room and share the new link.
+
+## Hosts and players
+
+- **Hosts** log in with Spotify on the home page. While the Spotify app is in development mode, only accounts added
+  in the Spotify dashboard (User Management) can log in, which makes that list the allow-list: to let someone host,
+  the app's owner adds their name and their Spotify account's email there (see Setup for the limits). Anyone else
+  can host with a Spotify app of their own (see below). Each host plays on their own account and speakers, and stays
+  logged in for 30 days. The account bar at the top shows who is logged in.
+- **Your own Spotify app**, for hosts not on the list: **Not on the list?** on the home page links to Spotify's Create
+  app form, shows the redirect URI to add (`<this site>/api/callback`, tick **Web API**) and takes the app's Client ID.
+  They need no place on anyone's list and use their own app's quota, like
+  [Spotifast](https://github.com/crmne/spotifast). The usual login button switches them back to this site's app.
+- **Rooms**: a host creates a room and shares its link (`#/r/<code>`). One room per host: **New room** ends the old
+  one, and its link stops working.
+- **Players** open the link and join with a name. No Spotify account, no login, nothing to add in the dashboard.
+- Only the host sees the room's settings (playlist and speaker, since they use the host's Spotify) and the
+  **Now playing** tab. Starting the next song, buzzing and judging are open to everyone in the room.
+
 ## Setup
 
 1. Create an app at https://developer.spotify.com/dashboard (Web API). Add redirect URI
@@ -177,7 +184,7 @@ Format: `uv run ruff format` in `backend`, `pnpm fmt` in `frontend`.
 
 ## Deploy (on the Pi)
 
-The Pi runs the game as the `spotify-guess` service in the `raspbery` compose stack of
+The Pi runs the app as the `spotify-guess` service in the `raspbery` compose stack of
 [andriyor/environment](https://github.com/andriyor/environment/tree/master/raspbery) (`stacks/apps.yml`).
 That repo's README section "spotify-guess" covers the one-time setup. Docker builds the image straight
 from this repo's `main` branch on GitHub. Credentials are in `~/apps/environment/raspbery/spotify-guess/.env`;
@@ -462,7 +469,7 @@ Known shortcuts, roughly worst first:
 | [Music Quiz](https://github.com/music-assistant/server/tree/dev/music_assistant/providers/music_quiz) | Music Assistant plugin (beta, in 2.10.15) | Full tracks from the Music Assistant library (Spotify, Jellyfin, local files…) on any of its speakers, or on every guest's phone | Own phone (QR join): multiple-choice song, timeline, title reveal, AI-worded trivia | Only if Spotify is the source | Yes (Music Assistant) | Apache-2.0 | Automatic | part of Music Assistant | Dec 2026 |
 | [Quizify](https://github.com/anton-g/quizify) | Web app, local | Spotify | Any browser as a buzzer | Not stated | Yes (Vue, NestJS, MongoDB) | GPL-3.0 | Out loud, after the buzz | 18 | Jan 2022 |
 | [Sonq](https://github.com/yanniz0r/sonq) | Web app, online | 30 s Deezer previews (dropped Spotify) | Own browser, first correct guess scores most | No | Partly (Bun, Docker) | None stated | Automatic | 3 | Nov 2026 |
-| **spotify-guess** | Web app, room link | Full tracks on the host's Spotify Connect devices | Own phone: buzz Title / Artist / Both, others judge | Required (host only) | Yes (Docker) | None yet | The other players, Correct or Wrong | 0 | Dec 2026 |
+| **Listen closer, play together** | Web app, room link | Full tracks on the host's Spotify Connect devices | Own phone: buzz Title / Artist / Both, others judge | Required (host only) | Yes (Docker) | None yet | The other players, Correct or Wrong | 0 | Dec 2026 |
 | [TuneQuest](https://github.com/jpxd/tunequest) | Web app, Hitster-style | Spotify | Scan song cards, guess year and artist | Required | Yes (Next.js, Docker) | None stated | Players, against the card | 0 | Apr 2025 |
 
 ### Commercial apps
@@ -489,7 +496,7 @@ and only its optional AI features reach outside services. Both can play on the P
 Assistant. Music Quiz is the one where you tap the song from a list of choices; in Beatify you slide to a year or
 type the title and artist, and only its optional Artist Challenge and Movie Quiz bonuses are tap-to-choose.
 
-What sets spotify-guess apart: players need no account, just the room link and a name, points drop every
+What sets this one apart: players need no account, just the room link and a name, points drop every
 5 seconds, you can claim just the title or just the artist for half the points, and the same site is a close-listening
 companion for the host's Spotify.
 
