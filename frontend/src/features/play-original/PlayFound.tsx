@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { Loader2, Play } from "lucide-react";
+import { Loader2, Play, X } from "lucide-react";
 import { useState } from "react";
 import type { OriginalVersion } from "../../entities/song/queries";
 import { api, type Body } from "../../shared/api/client";
@@ -20,7 +20,16 @@ export function PlayFound({
   const client = useQueryClient();
   const [state, setState] = useState<"idle" | "looking" | "missing" | "failed">("idle");
   if (state === "missing") {
-    return <span className="ml-1 text-xs text-zinc-500">not on Spotify</span>;
+    return (
+      <span
+        role="img"
+        aria-label="Not on Spotify"
+        title="Not on Spotify"
+        className="grid size-8 shrink-0 place-items-center rounded-full bg-white/5 text-zinc-500"
+      >
+        <X className="size-3.5" />
+      </span>
+    );
   }
   const play = async () => {
     setState("looking");
@@ -54,12 +63,12 @@ export function PlayFound({
           : `Play “${name}” by ${artist} on Spotify`
       }
       aria-label={`Play ${name} by ${artist}`}
-      className={`mr-1 inline-grid size-4 translate-y-0.5 place-items-center rounded-full bg-emerald-400 text-emerald-950 transition hover:bg-emerald-300 disabled:opacity-50 ${state === "failed" ? "bg-red-400" : ""}`}
+      className={`grid size-8 shrink-0 place-items-center rounded-full text-emerald-950 transition disabled:opacity-50 ${state === "failed" ? "bg-red-400 hover:bg-red-300" : "bg-emerald-400 hover:bg-emerald-300"}`}
     >
       {state === "looking" ? (
-        <Loader2 className="size-2.5 animate-spin" />
+        <Loader2 className="size-3.5 animate-spin" />
       ) : (
-        <Play className="ml-px size-2.5" fill="currentColor" />
+        <Play className="ml-0.5 size-3.5" fill="currentColor" />
       )}
     </button>
   );

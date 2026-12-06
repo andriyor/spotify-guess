@@ -9,56 +9,78 @@ const SHOWN_RELATED = 3;
 
 type Act = { busy: boolean; onAct: (path: string, body?: Body) => Promise<boolean> };
 
-function Related({
-  songs,
-  busy,
-  onAct,
-}: { songs: LyricsData["relations"][number]["songs"] } & Act) {
+const compact = new Intl.NumberFormat("en", { notation: "compact" });
+
+// One relation ("Covered by"): a row per song, most viewed on Genius first (the server sorts), each with a play
+// button, the song over its artist, and its page views as a bar.
+function Related({ type, songs, busy, onAct }: LyricsData["relations"][number] & Act) {
   const [all, setAll] = useState(false);
-  // The server sends them most viewed on Genius first.
   const top = Math.max(0, ...songs.map((s) => s.pageviews ?? 0));
   const shown = all ? songs : songs.slice(0, SHOWN_RELATED);
   return (
-    <>
-      {shown.map((s, i) => (
-        <span key={`${s.title}-${s.url}`}>
-          {i > 0 && ", "}
-          {s.name && s.artist && (
-            <PlayFound name={s.name} artist={s.artist} busy={busy} onAct={onAct} />
-          )}
-          {s.url ? (
-            <a
-              href={s.url}
-              target="_blank"
-              rel="noreferrer"
-              className="underline decoration-zinc-600 underline-offset-2 hover:text-white"
-            >
-              {s.title}
-            </a>
-          ) : (
-            s.title
-          )}
-          {s.pageviews != null && top > 0 && (
-            <span
-              role="img"
-              aria-label={`${s.pageviews.toLocaleString()} Genius page views`}
-              title={`${s.pageviews.toLocaleString()} Genius page views`}
-              className="ml-1.5 inline-block h-1 w-6 -translate-y-0.5 overflow-hidden rounded-full bg-white/10 align-middle"
-            >
-              <span
-                className="block h-full rounded-full bg-emerald-400/70"
-                style={{ width: `${Math.max(8, (s.pageviews / top) * 100)}%` }}
-              />
+    <section className="flex flex-col gap-1">
+      <h3 className="text-[11px] font-semibold tracking-wider text-emerald-300 uppercase">
+        {type} <span className="text-zinc-500">· {songs.length}</span>
+      </h3>
+      <ol className="-mx-2 flex flex-col">
+        {shown.map((s) => (
+          <li
+            key={`${s.title}-${s.url}`}
+            className="flex items-center gap-3 rounded-xl px-2 py-1.5 transition hover:bg-white/5"
+          >
+            {s.name && s.artist ? (
+              <PlayFound name={s.name} artist={s.artist} busy={busy} onAct={onAct} />
+            ) : (
+              <span className="size-8 shrink-0" />
+            )}
+            <span className="min-w-0 flex-1 leading-tight">
+              {s.url ? (
+                <a
+                  href={s.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  title="Open on Genius"
+                  className="block truncate font-medium text-zinc-100 hover:underline"
+                >
+                  {s.name ?? s.title}
+                </a>
+              ) : (
+                <span className="block truncate font-medium text-zinc-100">
+                  {s.name ?? s.title}
+                </span>
+              )}
+              {s.artist && <span className="block truncate text-xs text-zinc-400">{s.artist}</span>}
             </span>
-          )}
-        </span>
-      ))}
-      {!all && songs.length > SHOWN_RELATED && (
-        <button type="button" onClick={() => setAll(true)} className="ml-1 text-zinc-500 underline">
-          +{songs.length - SHOWN_RELATED} more
+            {s.pageviews != null && top > 0 && (
+              <span
+                className="flex shrink-0 items-center gap-2"
+                title={`${s.pageviews.toLocaleString()} Genius page views`}
+              >
+                <span className="h-1 w-10 overflow-hidden rounded-full bg-white/10" aria-hidden>
+                  <span
+                    className="block h-full rounded-full bg-emerald-400/70"
+                    style={{ width: `${Math.max(6, (s.pageviews / top) * 100)}%` }}
+                  />
+                </span>
+                <span className="w-9 text-right text-xs text-zinc-400 tabular-nums">
+                  <span className="sr-only">Genius page views: </span>
+                  {compact.format(s.pageviews)}
+                </span>
+              </span>
+            )}
+          </li>
+        ))}
+      </ol>
+      {songs.length > SHOWN_RELATED && (
+        <button
+          type="button"
+          onClick={() => setAll(!all)}
+          className="self-start rounded-full px-2 py-1 text-xs font-semibold text-zinc-400 transition hover:bg-white/5 hover:text-zinc-200"
+        >
+          {all ? "Show fewer" : `Show all ${songs.length}`}
         </button>
       )}
-    </>
+    </section>
   );
 }
 
@@ -93,14 +115,13 @@ function names(list: Array<string>, shown = 2): string {
 // when it first came out.
 export function SongInfo({ data, busy, onAct }: { data: LyricsData } & Act) {
   const writers = data.credits.find((c) => c.label === "Written by")?.names ?? [];
-  const rows = [
-    ...data.credits.map(credit),
-    ...data.relations.map((r) => ({
-      label: r.type,
-      value: <Related songs={r.songs} busy={busy} onAct={onAct} />,
-    })),
-  ];
-  if (rows.length === 0 && !data.description && !data.released?.date) {
+  const rows = data.credits.map(credit);
+  if (
+    rows.length === 0 &&
+    data.relations.length === 0 &&
+    !data.description &&
+    !data.released?.date
+  ) {
     return null;
   }
   const summary = [
@@ -120,6 +141,9 @@ export function SongInfo({ data, busy, onAct }: { data: LyricsData } & Act) {
     >
       {data.released?.date && <p className="text-zinc-400">First released {data.released.date}</p>}
       {rows.length > 0 && <Rows rows={rows} />}
+      {data.relations.map((r) => (
+        <Related key={r.type} {...r} busy={busy} onAct={onAct} />
+      ))}
       {data.description && <LongText text={data.description} />}
     </FoldCard>
   );
