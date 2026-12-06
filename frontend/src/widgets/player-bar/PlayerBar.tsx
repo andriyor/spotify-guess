@@ -19,6 +19,7 @@ import { useGenreInfo } from "../../features/explain-genre/useGenreInfo";
 import { LibraryButton } from "../../features/pick-from-library/LibraryPicker";
 import { PlayOriginal } from "../../features/play-original/PlayOriginal";
 import { DevicePicker } from "../../features/pick-device/DevicePicker";
+import { CoverButton } from "../../features/view-cover/CoverButton";
 import { Button, Card } from "../../shared/ui/ui";
 
 // Transport icons are filled, like Spotify's; the small labels stay outlined.
@@ -143,10 +144,10 @@ export function PlayerBar({
       >
         <div className="flex items-center gap-3">
           {track?.image ? (
-            <img
-              src={track.image}
-              alt=""
-              className="size-14 shrink-0 self-start rounded-xl object-cover sm:size-16 sm:self-center"
+            <CoverButton
+              image={track.image}
+              album={track.album}
+              className="size-14 self-start rounded-xl sm:size-16 sm:self-center"
             />
           ) : (
             <div className="size-14 shrink-0 self-start rounded-xl bg-white/5 sm:size-16 sm:self-center" />
