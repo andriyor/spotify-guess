@@ -306,6 +306,11 @@ tunnel (`ssh -L 8765:localhost:8765 <host>`, then open http://127.0.0.1:8765).
     (Pretenders lead on Deezer, come third on Genius).
 
   Zero extra requests won over fuller coverage. Deezer is the way back if lesser-known songs need ranking too.
+- **No track popularity in the album view** (December 2026). Spotify gives this app no `popularity` (see above), so
+  a popularity bar per song in the library would have to come from elsewhere: Genius page views cost one search per
+  track the first time an album opens (12 for an album, hundreds for a long playlist), Deezer's `rank` one request
+  per track too. The song playing costs nothing extra, as its Genius song is fetched for the lyrics anyway; a request
+  per row to an outside API is too many for a hint, and deep cuts would mostly get no count anyway.
 - **Genres per album, else per artist; not per song** (December 2026). Genres come from the MusicBrainz release
   group of the album playing, else from the artist. The server makes that choice (`/api/genres` answers the genres
   and `from`: album, artist or none, falling back to the artist also when the album lookup fails), so the page only
