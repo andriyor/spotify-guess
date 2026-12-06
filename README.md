@@ -74,8 +74,8 @@ Around the lyrics it explains the song, each piece from an open source:
   no longer gives genres to apps like this one, and MusicBrainz has few per song). The album is matched by artist and
   exact title without Spotify's "(Deluxe Edition)" or "- Remastered", preferring the studio album over a namesake
   single, live or compilation release, so Sia's *Some People Have REAL Problems* shows pop, rock and electro rather than
-  her usual pop, electropop and dance-pop. A small "album" or "artist" label before them says which. Tap one for a short
-  description from Wikipedia.
+  her usual pop, electropop and dance-pop. A label before them ("Album genres:" or "Artist genres:") says which. Tap one
+  for a short description from Wikipedia.
 - **The song** (Genius): all credits (writers, producers, players, engineers), the first release date when it's earlier
   than the edition playing, what it samples or covers and who sampled or covered it, and the Genius description. A play
   icon beside each sample or cover looks it up on Spotify when tapped and plays its earliest release, or says it isn't
