@@ -329,6 +329,37 @@ def test_original_of_a_mix_is_the_first_release_of_that_mix():
     assert pick_original(playing, found)["album"] == "Destiny"
 
 
+def test_release_of_a_named_demo_is_the_demo_and_a_plain_title_the_studio_one():
+    from app.services.music import pick_release
+
+    def kinks(name, album, date, album_type="album"):
+        return hit(name, album, date, album_type, artist="The Kinks")
+
+    found = [
+        kinks("I Go to Sleep - Live", "Live at the BBC", "1995-01-01"),
+        kinks("I Go To Sleep - Demo", "Kinda Kinks (Deluxe)", "2011-03-28"),
+        kinks("I Go To Sleep - Demo", "The Anthology", "2014-11-10", "compilation"),
+    ]
+    assert pick_release("I Go to Sleep (Demo)", "The Kinks", found)["album"] == "Kinda Kinks (Deluxe)"
+    assert pick_release("I Go to Sleep", "The Kinks", found) is None  # no studio recording
+    assert pick_release("Here Comes the Sun", "The Beatles", FOUND)["album"] == "Abbey Road (Remastered 2009)"
+
+
+def test_find_is_looked_up_once_and_searches_for_the_version():
+    class Sp:
+        queries = []
+
+        def search(self, q, type, limit):
+            self.queries.append(q)
+            return {"tracks": {"items": []}}
+
+    sp = Sp()
+    m = SpotifyMusic(sp)
+    assert m.find("I Go to Sleep (Demo)", "The Kinks") is None
+    m.find("I Go to Sleep (Demo)", "The Kinks")
+    assert sp.queries == ['track:"I Go to Sleep" artist:"The Kinks" demo']
+
+
 class LibrarySp(FakeSp):
     albums_forbidden = False
 

@@ -126,7 +126,7 @@ class Lyrics:
     def __init__(self, genius_token: str | None, session: requests.Session | None = None, store: Store | None = None):
         self.genius_token = genius_token
         self.http = session or requests.Session()
-        self.cache = Cache("lyrics-v2", CACHE_SIZE, store)  # v2: per-word times
+        self.cache = Cache("lyrics-v3", CACHE_SIZE, store)  # v3: related songs with their own title and artist
         self.bios = Cache("bio", CACHE_SIZE, store)
 
     def cached(self, track_id: str) -> dict | None:
@@ -281,7 +281,16 @@ class Lyrics:
                 "type": RELATION_LABELS.get(
                     r["relationship_type"], r["relationship_type"].replace("_", " ").capitalize()
                 ),
-                "songs": [{"title": x["full_title"], "url": x.get("url")} for x in r["songs"][:MAX_RELATED]],
+                "songs": [
+                    {
+                        "title": x["full_title"],
+                        "url": x.get("url"),
+                        # Separately, to look the song up on Spotify.
+                        "name": x.get("title"),
+                        "artist": (x.get("primary_artist") or {}).get("name"),
+                    }
+                    for x in r["songs"][:MAX_RELATED]
+                ],
             }
             for r in song.get("song_relationships") or []
             if r.get("songs") and r.get("relationship_type") not in HIDDEN_RELATIONS

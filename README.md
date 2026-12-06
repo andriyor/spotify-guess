@@ -74,7 +74,9 @@ Around the lyrics it explains the song, each piece from an open source:
   apps like this one). Tap one for a short description from Wikipedia.
 - **The song** (Genius): all credits (writers, producers, players, engineers), the first release date when it's
   earlier than the edition playing, what it samples or covers and who sampled or covered it, and the Genius
-  description.
+  description. A play icon beside each sample or cover looks it up on Spotify when tapped and plays its earliest
+  release within its album, or says it isn't on Spotify. A demo or live version named on Genius must be one, and a
+  plain title must be a studio recording; like the original below, the search sees only 10 results.
 - **The artist** (labelled Artist or Band): where they're from, active years and band members (MusicBrainz), and a
   bio (Genius).
 - The song and the artist each fold to one row with a summary ("Sam Hardaker, Sia +2 · first released 2001";
@@ -446,12 +448,12 @@ Understanding the music, best value first. 1–3 are already in the Genius song 
   remaster or reissue shows its own year).
 - [x] Samples and covers: what the song samples or covers, and what later sampled or covered it (Genius
   `song_relationships`), each linking to that song.
-- [ ] Play a sample or cover from its row: a play icon beside each one that searches Spotify by its title and
-  artist only when tapped (a song can list dozens), reusing the Original button's search, earliest-release pick and
-  cache, and starts it within its album, or says it isn't on Spotify. Search gives development-mode apps 10 results,
-  so a common title can land on the wrong version, and a "(Demo)" or live version may resolve to the studio one.
-  Example: Sia's "I Go to Sleep - Live" shows "Cover of I Go to Sleep (Demo) by The Kinks", which only links to
-  Genius; The Kinks never released it in the studio, so the demo (on a reissue) is the version to find.
+- [x] Play a sample or cover from its row: a play icon beside each one looks it up on Spotify by its Genius title
+  and artist only when tapped (a song can list dozens), with the Original button's earliest-release pick and cache,
+  and starts it within its album, or says it isn't on Spotify. A "(Demo)" or live version asked for must be one,
+  and the version word goes into the search, so Sia's cover of The Kinks' "I Go to Sleep (Demo)" looks for the demo
+  (on a reissue) rather than a studio or live take. Search gives development-mode apps 10 results, so a common
+  title can still miss.
 - [x] What each genre means: a short description when you tap a genre pill (Wikidata finds the genre by name,
   its English Wikipedia article gives the summary).
 - [x] About the artist: a short bio (Genius), where they're from, active years and band members (MusicBrainz).

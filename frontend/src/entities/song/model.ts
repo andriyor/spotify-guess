@@ -46,5 +46,14 @@ export type LyricsData = {
   youtube_id: string | null;
   credits: Array<{ label: string; names: Array<string> }>;
   released: { date: string | null; year: string } | null;
-  relations: Array<{ type: string; songs: Array<{ title: string; url: string | null }> }>;
+  relations: Array<{
+    type: string;
+    // name and artist look the song up on Spotify; missing in lyrics cached before they were added.
+    songs: Array<{
+      title: string;
+      url: string | null;
+      name?: string | null;
+      artist?: string | null;
+    }>;
+  }>;
 };

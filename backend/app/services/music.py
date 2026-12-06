@@ -34,35 +34,66 @@ OTHER_RECORDING = re.compile(
 SAME_LENGTH_MS = 20_000
 
 
+def _versions(name: str) -> set[str]:
+    return {w.lower() for w in OTHER_RECORDING.findall(name)}
+
+
+def _on_live_album(t: dict) -> bool:
+    return bool(re.search(r"\blive\b", t["album"]["name"], re.I))
+
+
+def _earliest(candidates: list[dict]) -> dict:
+    """Albums and singles before compilations, then the earliest release date."""
+    return min(candidates, key=lambda t: (t["album"].get("album_type") == "compilation", t["album"]["release_date"]))
+
+
+def _release(t: dict) -> dict:
+    return {
+        "name": t["name"],
+        "album": t["album"]["name"],
+        "year": t["album"]["release_date"][:4],
+        "uri": t["uri"],
+        "album_uri": t["album"]["uri"],
+    }
+
+
 def pick_original(playing: dict, found: list[dict]) -> dict | None:
     """The first studio release of the song playing among Spotify search results, or None if it's the one playing.
 
     Prefers albums and singles over compilations, then the earliest release date.
     """
     title, artist = normalize(clean_title(playing["name"])), playing["artists"][0]["name"].lower()
-    # An "Extended Mix" playing matches other copies of that mix, but not an edit or a remix.
-    version = lambda t: {w.lower() for w in OTHER_RECORDING.findall(t["name"])}  # noqa: E731
 
     def same_song(t: dict) -> bool:
+        # An "Extended Mix" playing matches other copies of that mix, but not an edit or a remix.
         return (
             normalize(clean_title(t["name"])) == title
             and t["artists"][0]["name"].lower() == artist
-            and version(t) <= version(playing)
-            and not re.search(r"\blive\b", t["album"]["name"], re.I)
+            and _versions(t["name"]) <= _versions(playing["name"])
+            and not _on_live_album(t)
             and abs(t["duration_ms"] - playing["duration_ms"]) <= SAME_LENGTH_MS
         )
 
-    candidates = [t for t in found if same_song(t)] + [playing]
-    best = min(candidates, key=lambda t: (t["album"].get("album_type") == "compilation", t["album"]["release_date"]))
-    if best["album"]["id"] == playing["album"]["id"]:
-        return None
-    return {
-        "name": best["name"],
-        "album": best["album"]["name"],
-        "year": best["album"]["release_date"][:4],
-        "uri": best["uri"],
-        "album_uri": best["album"]["uri"],
-    }
+    best = _earliest([t for t in found if same_song(t)] + [playing])
+    return None if best["album"]["id"] == playing["album"]["id"] else _release(best)
+
+
+def pick_release(title: str, artist: str, found: list[dict]) -> dict | None:
+    """The earliest release of a song named elsewhere ("I Go to Sleep (Demo)" by The Kinks) among Spotify search
+    results, or None if it isn't there. A demo or live version asked for must be one; a plain title must be the
+    studio recording."""
+    want, name, artist = _versions(title), normalize(clean_title(title)), artist.lower()
+
+    def same_song(t: dict) -> bool:
+        got = _versions(t["name"])
+        return (
+            normalize(clean_title(t["name"])) == name
+            and t["artists"][0]["name"].lower() == artist
+            and (want <= got if want else not got and not _on_live_album(t))
+        )
+
+    matches = [t for t in found if same_song(t)]
+    return _release(_earliest(matches)) if matches else None
 
 
 def _image(item: dict) -> str | None:
@@ -290,6 +321,20 @@ class SpotifyMusic:
         found = self._call(self.sp.search, query, type="track", limit=10)["tracks"]["items"]
         result = pick_original(t, found)
         self.originals.put(track_id, result)
+        return result
+
+    def find(self, title: str, artist: str) -> dict | None:
+        """A song named on Genius (a sample, a cover) on Spotify: its earliest release, or None if it isn't there."""
+        key = f"find:{normalize(artist)}:{normalize(title)}"
+        if (hit := self.originals.get(key)) is not MISS:
+            return hit
+        title, artist = title.replace('"', ""), artist.replace('"', "")
+        # Version words narrow the search, so a demo isn't pushed out of the 10 results by studio copies.
+        query = " ".join([f'track:"{clean_title(title)}" artist:"{artist}"', *sorted(_versions(title))])
+        # shortcut: development-mode apps get at most 10 results, so a common title may miss the right version.
+        found = self._call(self.sp.search, query, type="track", limit=10)["tracks"]["items"]
+        result = pick_release(title, artist, found)
+        self.originals.put(key, result)
         return result
 
     def play_in_context(self, context_uri: str, track_uri: str | None = None):

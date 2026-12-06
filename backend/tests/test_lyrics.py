@@ -200,7 +200,14 @@ def routes(hits):
                         "song_relationships": [
                             {
                                 "relationship_type": "samples",
-                                "songs": [{"full_title": "Old Tune by Someone", "url": "https://genius.com/old"}],
+                                "songs": [
+                                    {
+                                        "full_title": "Old Tune by Someone",
+                                        "url": "https://genius.com/old",
+                                        "title": "Old Tune",
+                                        "primary_artist": {"name": "Someone"},
+                                    }
+                                ],
                             },
                             {"relationship_type": "covered_by", "songs": []},
                             {
@@ -232,7 +239,17 @@ def test_lyrics_with_matched_annotations_and_description():
     assert out["youtube_id"] == "ZIka1GZXZUc"
     # empty relations and translations are left out
     assert out["relations"] == [
-        {"type": "Samples", "songs": [{"title": "Old Tune by Someone", "url": "https://genius.com/old"}]}
+        {
+            "type": "Samples",
+            "songs": [
+                {
+                    "title": "Old Tune by Someone",
+                    "url": "https://genius.com/old",
+                    "name": "Old Tune",
+                    "artist": "Someone",
+                }
+            ],
+        }
     ]
 
 

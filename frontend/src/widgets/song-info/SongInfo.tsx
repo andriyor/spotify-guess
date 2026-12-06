@@ -1,11 +1,19 @@
 import { Music } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import type { LyricsData } from "../../entities/song/model";
+import { PlayFound } from "../../features/play-original/PlayFound";
+import type { Body } from "../../shared/api/client";
 import { FoldCard, LongText } from "../../shared/ui/ui";
 
 const SHOWN_RELATED = 3;
 
-function Related({ songs }: { songs: LyricsData["relations"][number]["songs"] }) {
+type Act = { busy: boolean; onAct: (path: string, body?: Body) => Promise<boolean> };
+
+function Related({
+  songs,
+  busy,
+  onAct,
+}: { songs: LyricsData["relations"][number]["songs"] } & Act) {
   const [all, setAll] = useState(false);
   const shown = all ? songs : songs.slice(0, SHOWN_RELATED);
   return (
@@ -13,6 +21,9 @@ function Related({ songs }: { songs: LyricsData["relations"][number]["songs"] })
       {shown.map((s, i) => (
         <span key={`${i}-${s.title}`}>
           {i > 0 && ", "}
+          {s.name && s.artist && (
+            <PlayFound name={s.name} artist={s.artist} busy={busy} onAct={onAct} />
+          )}
           {s.url ? (
             <a
               href={s.url}
@@ -65,11 +76,14 @@ function names(list: Array<string>, shown = 2): string {
 
 // Credits, samples and covers, and the Genius description: what's behind the song. Folded to who wrote it and
 // when it first came out.
-export function SongInfo({ data }: { data: LyricsData }) {
+export function SongInfo({ data, busy, onAct }: { data: LyricsData } & Act) {
   const writers = data.credits.find((c) => c.label === "Written by")?.names ?? [];
   const rows = [
     ...data.credits.map(credit),
-    ...data.relations.map((r) => ({ label: r.type, value: <Related songs={r.songs} /> })),
+    ...data.relations.map((r) => ({
+      label: r.type,
+      value: <Related songs={r.songs} busy={busy} onAct={onAct} />,
+    })),
   ];
   if (rows.length === 0 && !data.description && !data.released?.date) {
     return null;

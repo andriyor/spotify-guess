@@ -53,6 +53,16 @@ def get_original(track_id: str, host: HostBetweenRounds):
     return {"original": host.music.original(track_id)}
 
 
+@router.get("/find")
+def find(
+    host: HostBetweenRounds,
+    title: str = Query(min_length=1, max_length=200),
+    artist: str = Query(min_length=1, max_length=200),
+):
+    """A sample or cover's earliest release on Spotify, to play from its row; null if it isn't on Spotify."""
+    return {"track": host.music.find(title, artist)}
+
+
 @router.post("/play-in-context")
 def play_in_context(req: PlayInContextRequest, host: HostBetweenRounds):
     host.music.play_in_context(req.context_uri, req.track_uri)

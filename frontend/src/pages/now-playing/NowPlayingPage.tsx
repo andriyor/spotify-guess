@@ -1,3 +1,4 @@
+import type { Body } from "../../shared/api/client";
 import {
   ChevronLeft,
   ChevronRight,
@@ -132,6 +133,8 @@ export function NowPlayingPage() {
           search={`${track.artists[0] ?? ""} ${track.name}`}
           positionMs={position}
           onSeek={seek}
+          busy={action.isPending}
+          onAct={act}
         />
       )}
     </main>
@@ -215,6 +218,8 @@ function SongLyrics({
   search,
   positionMs,
   onSeek,
+  busy,
+  onAct,
 }: {
   trackId: string;
   data: LyricsData;
@@ -223,6 +228,8 @@ function SongLyrics({
   search: string;
   positionMs: number;
   onSeek: (ms: number) => void;
+  busy: boolean;
+  onAct: (path: string, body?: Body) => Promise<boolean>;
 }) {
   const video = data.youtube_id;
   // LRCLIB lyrics sometimes run early or late: a per-song shift. Positive shows the lyrics ahead of the song, and a
@@ -234,7 +241,7 @@ function SongLyrics({
     <>
       {/* About the song and its artist, apart from the lyrics; side by side from tablet width. */}
       <div className="grid items-start gap-3 sm:grid-cols-2">
-        <SongInfo data={data} />
+        <SongInfo data={data} busy={busy} onAct={onAct} />
         {artist && <ArtistCard artist={artist} />}
       </div>
       <Lyrics
