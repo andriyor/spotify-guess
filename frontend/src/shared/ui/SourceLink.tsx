@@ -1,7 +1,16 @@
 import { BRAND_ICONS } from "./brandIcons";
 
-// A link to where a fact came from, with that site's mark: Genius, MusicBrainz, LRCLIB, YouTube.
-export type Source = "genius" | "musicbrainz" | "lrclib" | "youtube";
+// A link to where a fact came from, with that site's mark: Genius, MusicBrainz, LRCLIB, YouTube, and for the album
+// Wikipedia, AllMusic and the BBC.
+export type Source =
+  | "genius"
+  | "musicbrainz"
+  | "lrclib"
+  | "youtube"
+  | "wikipedia"
+  | "allmusic"
+  | "bbc"
+  | "rateyourmusic";
 const PILL =
   "inline-flex w-fit items-center gap-2 rounded-full bg-white/5 py-1 pr-3 pl-1 text-xs font-medium text-zinc-200 ring-1 ring-white/10 transition hover:bg-white/10 hover:text-white";
 
@@ -43,13 +52,16 @@ export function SourceLink({
   href,
   source,
   label,
+  note,
 }: {
   href: string;
   source: Source;
   label?: string;
+  // What the source is good for, as the link's tooltip.
+  note?: string;
 }) {
   return (
-    <a href={href} target="_blank" rel="noreferrer" className={PILL}>
+    <a href={href} target="_blank" rel="noreferrer" title={note} className={PILL}>
       <BrandMark source={source} />
       <span>{label ?? `On ${BRAND_ICONS[source].name}`}</span>
     </a>

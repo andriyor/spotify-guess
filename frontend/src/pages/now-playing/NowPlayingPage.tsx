@@ -9,7 +9,7 @@ import {
 } from "lucide-react";
 import { useEffect, useEffectEvent, useState } from "react";
 import type { ArtistInfo } from "../../entities/artist/model";
-import { useArtist, useGenres } from "../../entities/artist/queries";
+import { type AlbumLinks, useArtist, useGenres } from "../../entities/artist/queries";
 import type { LyricsData } from "../../entities/song/model";
 import { useLyrics, useNowPlaying, usePlayerControl } from "../../entities/song/queries";
 import { LibraryInline } from "../../features/pick-from-library/LibraryPicker";
@@ -134,6 +134,7 @@ export function NowPlayingPage() {
           trackId={track.id}
           data={{ ...lyrics.data, released }}
           artist={shownArtist}
+          albumLinks={genres.data?.album_links ?? {}}
           search={`${track.artists[0] ?? ""} ${track.name}`}
           positionMs={position}
           onSeek={seek}
@@ -219,6 +220,7 @@ function SongLyrics({
   trackId,
   data,
   artist,
+  albumLinks,
   search,
   positionMs,
   onSeek,
@@ -228,6 +230,7 @@ function SongLyrics({
   trackId: string;
   data: LyricsData;
   artist: ArtistInfo | null;
+  albumLinks: AlbumLinks;
   // What to look for on YouTube when Genius knows no playable video.
   search: string;
   positionMs: number;
@@ -282,6 +285,39 @@ function SongLyrics({
                   href={`https://www.youtube.com/results?search_query=${encodeURIComponent(search)}`}
                   source="youtube"
                   label="Search on YouTube"
+                />
+              )}
+              {/* The album's, from MusicBrainz; each only when MusicBrainz has it. */}
+              {albumLinks.wikipedia && (
+                <SourceLink
+                  href={albumLinks.wikipedia}
+                  source="wikipedia"
+                  label="Album on Wikipedia"
+                  note="How the album was made and received"
+                />
+              )}
+              {albumLinks.allmusic && (
+                <SourceLink
+                  href={albumLinks.allmusic}
+                  source="allmusic"
+                  label="Review on AllMusic"
+                  note="A critic's review and rating; AllMusic covers nearly every album"
+                />
+              )}
+              {albumLinks.bbc && (
+                <SourceLink
+                  href={albumLinks.bbc}
+                  source="bbc"
+                  label="Review on BBC Music"
+                  note="BBC Music's review; it stopped reviewing around 2013, so only older albums have one"
+                />
+              )}
+              {albumLinks.rateyourmusic && (
+                <SourceLink
+                  href={albumLinks.rateyourmusic}
+                  source="rateyourmusic"
+                  label="Ratings on RateYourMusic"
+                  note="Listeners' ratings and reviews; the site may ask you to pass a bot check first"
                 />
               )}
             </div>

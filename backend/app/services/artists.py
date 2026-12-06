@@ -31,6 +31,28 @@ def distinct_genres(genres: list[str]) -> list[str]:
 TRIES = 3
 
 
+def album_links(relations: list[dict]) -> dict[str, str]:
+    """The album's links worth reading, from MusicBrainz's url-rels: AllMusic (reviews of nearly every album), the
+    BBC Music review (well written, for albums up to about 2013), RateYourMusic (community ratings) and English
+    Wikipedia (background and reception)."""
+    links = {}
+    for r in relations:
+        url = (r.get("url") or {}).get("resource", "")
+        if r.get("type") == "allmusic":
+            links.setdefault("allmusic", url)
+        elif r.get("type") == "review" and "bbc.co.uk/music/reviews/" in url:
+            links.setdefault("bbc", url)
+        elif "rateyourmusic.com/release/" in url:  # listed among "other databases"
+            links.setdefault("rateyourmusic", url)
+        elif r.get("type") == "wikipedia" and url.startswith("https://en.wikipedia.org/"):
+            links["wikipedia"] = url  # a direct English article beats the Wikidata redirect
+        elif r.get("type") == "wikidata" and (qid := url.rstrip("/").rsplit("/", 1)[-1]).startswith("Q"):
+            # Wikidata redirects to the item's English Wikipedia article, so no request is needed to find it.
+            # shortcut: an item without an English article lands on a Wikidata error page; look it up if that shows.
+            links.setdefault("wikipedia", f"https://www.wikidata.org/wiki/Special:GoToLinkedPage/enwiki/{qid}")
+    return links
+
+
 class MusicBrainz:
     def __init__(
         self,
@@ -44,7 +66,7 @@ class MusicBrainz:
         self.lock = threading.Lock()
         self.last_call = -MIN_INTERVAL_S
         self.cache = Cache("artist-v2", CACHE_SIZE, store)  # v2: broad genres dropped
-        self.album_cache = Cache("album-genres", CACHE_SIZE, store)
+        self.album_cache = Cache("album-v3", CACHE_SIZE, store)  # v3: the album's links too, RateYourMusic included
 
     def _get(self, path: str, **params) -> dict:
         for attempt in range(TRIES):
@@ -108,12 +130,13 @@ class MusicBrainz:
         self.cache.put(key, info)
         return info
 
-    def album_genres(self, artist: str, album: str) -> list[str] | None:
-        """The album's top three genres by votes, more telling than the artist's when their albums differ.
+    def album(self, artist: str, album: str) -> dict | None:
+        """{"genres", "links"}: the album's top three genres by votes, more telling than the artist's when their albums
+        differ, and its links worth reading (album_links).
 
-        [] if MusicBrainz doesn't know the album or has no genres for it (show the artist's instead), None if the
-        lookup failed (not cached, so asking again retries). The album's title is matched without Spotify's
-        "(Deluxe Edition)" or "- Remastered", and only exactly, so a compilation or a namesake lends nothing.
+        Empty if MusicBrainz doesn't know the album (show the artist's genres instead), None if the lookup failed (not
+        cached, so asking again retries). The album's title is matched without Spotify's "(Deluxe Edition)" or
+        "- Remastered", and only exactly, so a compilation or a namesake lends nothing.
         """
         title = clean_title(album)
         key = f"{normalize(artist)}:{normalize(title)}"
@@ -140,28 +163,32 @@ class MusicBrainz:
                 ),
                 default=None,
             )
-            genres = []
+            info = {"genres": [], "links": {}}
             if match:
-                group = self._get(f"/release-group/{match['id']}", inc="genres")
+                group = self._get(f"/release-group/{match['id']}", inc="genres+url-rels")
                 ranked = sorted(group.get("genres", []), key=lambda g: -g.get("count", 0))
-                genres = distinct_genres([g["name"] for g in ranked[:TOP]])
+                info = {
+                    "genres": distinct_genres([g["name"] for g in ranked[:TOP]]),
+                    "links": album_links(group.get("relations", [])),
+                }
         except requests.RequestException, KeyError, ValueError:
             return None
-        self.album_cache.put(key, genres)
-        return genres
+        self.album_cache.put(key, info)
+        return info
 
     def genres(self, artist: str, album: str) -> dict | None:
-        """{"genres", "from"}: the album's genres when MusicBrainz has them, else the artist's, and which ("album",
-        "artist", or None when neither has any). A failed album lookup falls back to the artist too; None only when
-        both lookups failed."""
-        album_genres = self.album_genres(artist, album)
-        if album_genres:
-            return {"genres": album_genres, "from": "album"}
+        """{"genres", "from", "album_links"}: the album's genres when MusicBrainz has them, else the artist's, and
+        which ("album", "artist", or None when neither has any), plus the album's links. A failed album lookup falls
+        back to the artist too; None only when both lookups failed."""
+        found = self.album(artist, album)
+        links = (found or {}).get("links", {})
+        if found and found["genres"]:
+            return {"genres": found["genres"], "from": "album", "album_links": links}
         facts = self.artist(artist)
-        if facts is None and album_genres is None:
+        if facts is None and found is None:
             return None
         artist_genres = (facts or {}).get("genres", [])
-        return {"genres": artist_genres, "from": "artist" if artist_genres else None}
+        return {"genres": artist_genres, "from": "artist" if artist_genres else None, "album_links": links}
 
 
 WIKIDATA = "https://www.wikidata.org/w/api.php"

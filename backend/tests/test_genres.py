@@ -106,7 +106,7 @@ class AlbumHttp:
             raise requests.ConnectionError("offline")
         if url.endswith("/release-group/"):
             return Resp({"release-groups": self.groups})
-        return Resp({"genres": self.genres})
+        return Resp({"genres": self.genres, "relations": getattr(self, "relations", [])})
 
 
 def group(title, artist, gid="rg"):
@@ -119,10 +119,10 @@ def test_album_genres_match_the_album_without_spotifys_edition_suffix():
         [{"name": "garage rock", "count": 1}, {"name": "rock", "count": 3}, {"name": "pop rock", "count": 2}],
     )
     g, _ = make(http)
-    assert g.album_genres("The Kinks", "Kinda Kinks (Deluxe)") == ["pop rock", "garage rock"]  # "rock" is in "pop rock"
+    assert g.album("The Kinks", "Kinda Kinks (Deluxe)")["genres"] == ["pop rock", "garage rock"]  # "rock" in "pop rock"
     assert http.calls[0][1]["query"] == 'releasegroup:"Kinda Kinks" AND artist:"The Kinks"'
     assert http.calls[1][0].endswith("/release-group/kk")  # the exact title, not the compilation
-    g.album_genres("the kinks", "Kinda Kinks")
+    g.album("the kinks", "Kinda Kinks")
     assert len(http.calls) == 2  # cached
 
 
@@ -141,15 +141,15 @@ def test_album_genres_prefer_the_studio_album_over_a_namesake_single_or_live_rel
         [{"name": "art rock", "count": 5}],
     )
     g, _ = make(http)
-    assert g.album_genres("Pink Floyd", "Wish You Were Here") == ["art rock"]
+    assert g.album("Pink Floyd", "Wish You Were Here")["genres"] == ["art rock"]
     assert http.calls[1][0].endswith("/release-group/studio")
 
 
 def test_album_by_another_artist_gives_no_genres_and_a_failure_isnt_cached():
     g, _ = make(AlbumHttp([group("Destiny", "Destiny's Child")], [{"name": "r&b", "count": 5}]))
-    assert g.album_genres("Zero 7", "Destiny") == []
+    assert g.album("Zero 7", "Destiny") == {"genres": [], "links": {}}
     g, _ = make(AlbumHttp([], fail=True))
-    assert g.album_genres("Zero 7", "Simple Things") is None
+    assert g.album("Zero 7", "Simple Things") is None
     assert g.album_cache.memory == {}
 
 
@@ -243,15 +243,59 @@ def test_broad_genre_is_dropped_beside_a_narrower_one():
 def test_genres_are_the_albums_else_the_artists_and_say_which():
     g = MusicBrainz(FakeHttp([]))
     artist = {"genres": ["pop", "electropop"]}
+    links = {"bbc": "https://www.bbc.co.uk/music/reviews/88xm"}
 
     def with_lookups(album, facts):
-        g.album_genres = lambda a, al: album
+        g.album = lambda a, al: album
         g.artist = lambda a: facts
         return g.genres("Sia", "Some People Have REAL Problems")
 
-    assert with_lookups(["pop", "rock"], artist) == {"genres": ["pop", "rock"], "from": "album"}
-    assert with_lookups([], artist) == {"genres": ["pop", "electropop"], "from": "artist"}
-    assert with_lookups(None, artist) == {"genres": ["pop", "electropop"], "from": "artist"}  # album lookup failed
-    assert with_lookups([], {}) == {"genres": [], "from": None}  # MusicBrainz knows neither
-    assert with_lookups([], None) == {"genres": [], "from": None}  # artist failed, but the album answered
+    def album(genres):
+        return {"genres": genres, "links": links}
+
+    assert with_lookups(album(["pop", "rock"]), artist) == {
+        "genres": ["pop", "rock"],
+        "from": "album",
+        "album_links": links,
+    }
+    # The album's links come along when its genres don't.
+    assert with_lookups(album([]), artist) == {"genres": ["pop", "electropop"], "from": "artist", "album_links": links}
+    assert with_lookups(None, artist) == {
+        "genres": ["pop", "electropop"],
+        "from": "artist",
+        "album_links": {},
+    }  # album failed
+    assert with_lookups(album([]), {}) == {
+        "genres": [],
+        "from": None,
+        "album_links": links,
+    }  # MusicBrainz knows neither
+    assert with_lookups(album([]), None) == {
+        "genres": [],
+        "from": None,
+        "album_links": links,
+    }  # artist failed, album answered
     assert with_lookups(None, None) is None  # both failed: the route answers 502
+
+
+def test_album_links_allmusic_the_bbc_review_rateyourmusic_and_wikipedia():
+    http = AlbumHttp([group("Kinda Kinks", "The Kinks", "kk")])
+    http.relations = [
+        {"type": "allmusic", "url": {"resource": "https://www.allmusic.com/album/mw0000196154"}},
+        {"type": "review", "url": {"resource": "https://www.metacritic.com/music/kinda-kinks"}},  # not wanted
+        {"type": "review", "url": {"resource": "https://www.bbc.co.uk/music/reviews/p6rj"}},
+        {"type": "discogs", "url": {"resource": "https://www.discogs.com/master/94535"}},
+        {
+            "type": "other databases",
+            "url": {"resource": "https://rateyourmusic.com/release/album/the_kinks/kinda_kinks/"},
+        },
+        {"type": "wikidata", "url": {"resource": "https://www.wikidata.org/wiki/Q959188"}},
+    ]
+    g, _ = make(http)
+    assert g.album("The Kinks", "Kinda Kinks")["links"] == {
+        "allmusic": "https://www.allmusic.com/album/mw0000196154",
+        "bbc": "https://www.bbc.co.uk/music/reviews/p6rj",
+        "rateyourmusic": "https://rateyourmusic.com/release/album/the_kinks/kinda_kinks/",
+        "wikipedia": "https://www.wikidata.org/wiki/Special:GoToLinkedPage/enwiki/Q959188",
+    }
+    assert http.calls[1][1]["inc"] == "genres+url-rels"  # the same request as the genres

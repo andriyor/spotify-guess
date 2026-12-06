@@ -13,7 +13,18 @@ export const useArtist = (name: string | null) =>
     retryDelay: 5000,
   });
 
-export type Genres = { genres: Array<string>; from: "album" | "artist" | null };
+// The playing album's links worth reading, from MusicBrainz; each only when MusicBrainz has it.
+export type AlbumLinks = {
+  allmusic?: string;
+  bbc?: string;
+  rateyourmusic?: string;
+  wikipedia?: string;
+};
+export type Genres = {
+  genres: Array<string>;
+  from: "album" | "artist" | null;
+  album_links: AlbumLinks;
+};
 
 // The playing album's genres (MusicBrainz), else the artist's; the server picks and says which.
 export const useGenres = (artist: string | null, album: string | null) =>
