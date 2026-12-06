@@ -146,7 +146,9 @@ const same = (a: string, b: string) => a.localeCompare(b, undefined, { sensitivi
 // Who a writer is to the artist playing, from the artist card's MusicBrainz look-up: the artist, a band member, or
 // from outside. Nothing when MusicBrainz doesn't know who is in the act (an unknown artist, a band without members
 // listed), so a writer isn't called outside for want of data.
-function role(name: string, artist: ArtistInfo | null): { label: string; title: string } | null {
+type Role = { label: string; title: string; outside?: boolean };
+
+function role(name: string, artist: ArtistInfo | null): Role | null {
   if (!artist) {
     return null;
   }
@@ -158,7 +160,11 @@ function role(name: string, artist: ArtistInfo | null): { label: string; title: 
     return { label: "band member", title: `A member of ${artist.name} (MusicBrainz)` };
   }
   if (artist.type === "Person" || members.length > 0) {
-    return { label: "outside writer", title: `Not ${artist.name} or a member (MusicBrainz)` };
+    return {
+      label: "outside writer",
+      title: `Not ${artist.name} or a member (MusicBrainz)`,
+      outside: true,
+    };
   }
   return null;
 }
@@ -174,9 +180,16 @@ const credit = (c: LyricsData["credits"][number], artist: ArtistInfo | null) => 
             {i > 0 && ", "}
             {name}
             {of && (
-              <span className="text-zinc-400" title={of.title}>
-                {" "}
-                · {of.label}
+              // A pill, so who wrote it reads at a glance: green from the act, amber from outside it.
+              <span
+                title={of.title}
+                className={`ml-1.5 inline-block rounded-full px-1.5 align-[1px] text-label font-semibold ring-1 ring-inset ${
+                  of.outside
+                    ? "bg-amber-400/10 text-amber-200 ring-amber-400/30"
+                    : "bg-emerald-400/10 text-emerald-200 ring-emerald-400/30"
+                }`}
+              >
+                {of.label}
               </span>
             )}
           </span>
