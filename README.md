@@ -59,14 +59,23 @@ room and share the new link.
 **Now playing** (hosts only) follows whatever the host's Spotify plays, on any device: play/pause, skip, seek, the
 speaker's volume (a slider, since a web page can't hear a phone's volume buttons; hidden for speakers that don't take
 volume from the Web API), moving playback to another Connect device, and starting a song from the host's library.
-The library button beside the speaker's opens Liked Songs, playlists and saved albums: full screen on a phone, with a
-Playlists | Albums switch, and a panel with both side by side on a wider screen. It opens on the last playlist or
+The library button beside the speaker's opens Liked Songs, playlists and saved albums, one list at a time with a
+Playlists | Albums switch: full screen on a phone, a panel on a wider screen. It opens on the last playlist or
 album picked, with the song playing marked; long lists load 50 more as you scroll, and the first page of each shows
 at once after a reload (kept in the browser for 5 minutes, then refreshed behind it; logging out forgets it).
 Starting music from the Spotify app works just as well; the tab follows it either way. When playback has been paused
 long enough for Spotify to drop it, the last song stays on screen and play resumes it. It shows synced lyrics from [LRCLIB](https://lrclib.net) and, with a
 Genius token, the Genius explanations of each line next to it as the line plays. While the host's room has a round on,
-the tab hides the song so it can't give the answer away. Open it directly at `#now`.
+the tab hides the song so it can't give the answer away. Open it directly at `#now`; a logged-in host opening the bare
+address (as the installed app always does, its start address can't be edited) lands there too, while the Home button
+still leads home.
+
+The account picture at the top right opens a menu with **What to show** and **Log out**, so the header (Home, the Game |
+Now playing tabs in the middle, the account) stays one line on a phone. **What to show** switches off the facts you
+don't need, and a fact switched off isn't requested at all: genres of covers and samples, the album's genres and
+links, the artist card, and First release. They're ordered by how much each slows a new song, with a three-bar meter
+and the source each asks (MusicBrainz, Genius, Spotify); lyrics and the song's facts always load. Kept in the
+browser.
 
 Around the lyrics it explains the song, each piece from an open source:
 
@@ -326,10 +335,14 @@ tunnel (`ssh -L 8765:localhost:8765 <host>`, then open http://127.0.0.1:8765).
 - **Fuzzy line matching.** Genius notes are tied to lyric fragments, which rarely match LRCLIB's lines exactly;
   they're matched word by word (`difflib`, 80% similar) and retried without bracketed ad-libs. Only reviewed
   (accepted or verified) Genius notes are shown.
-- **Caches that don't hide outages.** Results are cached in memory (100 songs, 500 artists and genres) and in one
-  SQLite file next to the Spotify token (Python's built-in `sqlite3`, no database server), including "not found",
-  but a network error is never cached, so the next look-up retries. MusicBrainz is called at most once
-  a second with the User-Agent it requires, and retried when it answers 503.
+- **Caches that don't hide outages.** Results are cached in memory (100 songs, 500 artists and genres) and in one SQLite
+  file next to the Spotify token (Python's built-in `sqlite3`, no database server), including "not found", but a network
+  error is never cached, so the next look-up retries. MusicBrainz is called at most once a second with the User-Agent it
+  requires. When busy it sheds requests at random (a 503 with `Retry-After: 1`, mostly on searches), so a 503 waits what
+  Retry-After asks and is tried up to six times, which leaves about 1 look-up in 60 failing on a bad day where three
+  tries left 1 in 8. Requests for the same artist or album at once (the artist card, the genres and a cover row when a
+  song starts) share one look-up instead of each searching, and a failed one answers at once for a minute rather than
+  queueing more requests on a MusicBrainz that's refusing them.
 - **YouTube without the YouTube API.** The video id comes from Genius's media list, so there's no key or quota;
   the id is checked to be 11 safe characters, embedded from youtube-nocookie.com, never autoplayed and muted.
 - **Icons from Lucide, brands copied.** Interface icons come from `lucide-react` (ISC, tree-shaken, one consistent
@@ -354,7 +367,7 @@ tunnel (`ssh -L 8765:localhost:8765 <host>`, then open http://127.0.0.1:8765).
   - `widgets/`: page blocks such as `account-bar`, `round`, `scoreboard`, `player-bar`, `lyrics`, `song-info`,
     `artist-info`.
   - `features/`: user actions: `join-game`, `share-room`, `pick-device`, `pick-from-library`, `explain-genre`,
-    `play-original`, `login-own-app`.
+    `play-original`, `login-own-app`, `info-settings` (What to show), `version-of` (the cover pill), `view-cover`.
   - `entities/`: `host` (`useMe`), `game` (state, points, `useGame`), `song` and `artist` (types and their
     queries).
   - `shared/`: the API client, `useStoredState` (state kept in the browser: folded cards, lyrics offset, Lines /
@@ -431,7 +444,8 @@ Known shortcuts, roughly worst first:
 - **The frontend has no tests,** only type checks and lint. The layer rules (below) are kept by hand; no linter
   such as Steiger checks them.
 - **Retry logic is ad hoc.** The page retries the artist look-up 3 times every 5 seconds; the backend retries
-  MusicBrainz on 503; nothing else retries. A shared approach would make failures behave the same everywhere.
+  MusicBrainz on 503 as its Retry-After asks and remembers a failure for a minute; nothing else retries. A shared
+  approach would make failures behave the same everywhere.
 - **Not checked by hand:** a full room with a guest on another device, the song-end check (one extra poll when the
   song should finish), band members and samples on screen for more songs, the phone layout on a real iPhone (safe
   areas, a live round) rather than a narrow desktop window, and real controls with the optimistic state.
