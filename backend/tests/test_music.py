@@ -494,6 +494,23 @@ def test_play_after_keeps_the_way_back_like_browser_history():
     assert sp.uris == ["b", "c"]
 
 
+def test_previous_goes_from_a_cover_of_a_cover_back_to_the_first_song():
+    sia = "spotify:track:sia-i-go-to-sleep"
+    kinks = "spotify:track:kinks-i-go-to-sleep-demo"
+    anika = "spotify:track:anika-i-go-to-sleep"
+    sp = NoActiveSp()
+    sp.devs = [FakeSp.devs[1]]
+    m = SpotifyMusic(sp)
+
+    m.play_after(sia, kinks)  # on Sia's song, "Cover of": The Kinks' demo
+    m.play_after(kinks, anika)  # on the demo, "Covered by": Anika
+
+    # Spotify plays the list from the offset; Previous steps back through what's before it.
+    playing = sp.offset["position"]
+    assert sp.uris[playing] == anika
+    assert sp.uris[playing - 1 :: -1] == [kinks, sia]
+
+
 class IdleSp(NoActiveSp):
     """No session at all: a transfer is accepted but leaves no speaker active, as Spotify does when nothing plays."""
 
