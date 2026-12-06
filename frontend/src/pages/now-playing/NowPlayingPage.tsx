@@ -110,7 +110,7 @@ export function NowPlayingPage() {
     : 0;
 
   return (
-    <main className="mx-auto flex max-w-5xl flex-col gap-4 px-4 pt-4 pb-24 sm:py-6">
+    <main className="mx-auto flex max-w-5xl flex-col gap-4 px-4 pt-4 pb-[calc(7rem+env(safe-area-inset-bottom))] sm:py-6">
       {error && <ErrorBox message={error} />}
 
       {np && (
