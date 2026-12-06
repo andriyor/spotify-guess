@@ -265,6 +265,23 @@ tunnel (`ssh -L 8765:localhost:8765 <host>`, then open http://127.0.0.1:8765).
     (Pretenders lead on Deezer, come third on Genius).
 
   Zero extra requests won over fuller coverage. Deezer is the way back if lesser-known songs need ranking too.
+- **Genres per album, else per artist; not per song** (December 2026). Genres come from the MusicBrainz release
+  group of the album playing, else from the artist. Both describe more than the song: the White Album shows rock
+  and roll on "Blackbird", *London Calling* punk on "The Guns of Brixton". Per-song sources were looked into:
+  - MusicBrainz recordings: mostly no genres (none for "Chandelier" or either "I Go to Sleep"), or many at once
+    (Anika's has eight, hip hop and reggae included).
+  - Genius: the official API has no tags. The website's own API (`genius.com/api`, which LyricsGenius's `PublicAPI`
+    and `tag()` use) has them but refuses server requests, and isn't worked around.
+  - Last.fm `track.getTopTags`: API keys now need a Pro subscription ($4.99 a month). Its tags mix genres with
+    noise ("female vocalists", "sad", "cover", "60s") and are empty for lesser-known songs (the Kinks demo, Anika).
+  - Wikidata works and is free: find the artist's item, then the song among items with that performer
+    (`haswbstatement:P175=<artist>`), then its genre (P136), about four small requests and 1.5 seconds per song,
+    once. It gave folk for "Blackbird", reggae for "The Guns of Brixton", country for "Daddy Lessons" (a SPARQL
+    query by name took 10 seconds instead). But it keeps one item per composition, so Sia's cover of "I Go to
+    Sleep" got the Kinks' "beat music": a cover needs a check that the item is that artist's recording.
+
+  Kept at album and artist for now: one source fewer. Wikidata, with that check and album and artist as the
+  fallback, is the way to per-song genres.
 - **Exact matches only.** Genius results count only if artist and title match, MusicBrainz only on an exact name
   with a high score, LRCLIB only within 2 seconds of the track's length, so a cover or a namesake never shows
   someone else's facts. Missing data is better than wrong data.
