@@ -72,10 +72,10 @@ still leads home.
 
 The account picture at the top right opens a menu with **What to show** and **Log out**, so the header (Home, the Game |
 Now playing tabs in the middle, the account) stays one line on a phone. **What to show** switches off the facts you
-don't need, and a fact switched off isn't requested at all: genres of covers and samples, the album's genres and
-links, the artist card, and First release. They're ordered by how much each slows a new song, with a three-bar meter
-and the source each asks (MusicBrainz, Genius, Spotify); lyrics and the song's facts always load. Kept in the
-browser.
+don't need, and a fact switched off isn't requested at all: genres of covers and samples (off until switched on: the
+slowest, a MusicBrainz look-up for each new artist), the album's genres and links, the artist card, and First release.
+They're ordered by how much each slows a new song, with a three-bar meter and the source each asks (MusicBrainz, Genius,
+Spotify); lyrics and the song's facts always load. Kept in the browser.
 
 Around the lyrics it explains the song, each piece from an open source:
 

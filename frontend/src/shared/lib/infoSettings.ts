@@ -14,7 +14,8 @@ const CHANGED = "info-settings-changed";
 export const DEFAULT_INFO: InfoSettings = {
   genres: true,
   artist: true,
-  coverGenres: true,
+  // Off unless asked for: the slowest, a MusicBrainz look-up per new artist, 10 or more on a well-covered song.
+  coverGenres: false,
   firstRelease: true,
 };
 
@@ -29,7 +30,7 @@ function read(): InfoSettings {
     } catch {
       // A broken value means the defaults.
     }
-    // The same object while nothing changed, as useSyncExternalStore needs; new settings default to on.
+    // The same object while nothing changed, as useSyncExternalStore needs; a setting never saved takes its default.
     cached = { raw, value: { ...DEFAULT_INFO, ...saved } };
   }
   return cached.value;
