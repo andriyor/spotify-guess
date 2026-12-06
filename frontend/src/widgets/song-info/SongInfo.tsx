@@ -1,5 +1,6 @@
 import { Calendar, Eye, Music } from "lucide-react";
 import { type ReactNode, useState } from "react";
+import type { ArtistInfo } from "../../entities/artist/model";
 import { useArtistsGenres } from "../../entities/artist/queries";
 import type { LyricsData } from "../../entities/song/model";
 import { PlayFound } from "../../features/play-original/PlayFound";
@@ -138,9 +139,48 @@ function Rows({ rows }: { rows: Array<Row> }) {
   );
 }
 
-const credit = (c: LyricsData["credits"][number]) => ({
+// Writing credits only: on a band's performance rows (guitar, drums) every name would be a member.
+const WRITING = /writ|compos|lyric/i;
+const same = (a: string, b: string) => a.localeCompare(b, undefined, { sensitivity: "base" }) === 0;
+
+// Who a writer is to the artist playing: one of the band's members (MusicBrainz, from the artist card's look-up)
+// or the artist themselves; null for a writer from outside.
+function role(name: string, artist: ArtistInfo | null): string | null {
+  if (!artist) {
+    return null;
+  }
+  if (same(name, artist.name)) {
+    return "the artist";
+  }
+  return artist.members?.some((m) => same(m.name, name)) ? artist.name : null;
+}
+
+const credit = (c: LyricsData["credits"][number], artist: ArtistInfo | null) => ({
   label: c.label,
-  value: <>{c.names.join(", ")}</>,
+  value: (
+    <>
+      {c.names.map((name, i) => {
+        const of = WRITING.test(c.label) ? role(name, artist) : null;
+        return (
+          <span key={name}>
+            {i > 0 && ", "}
+            {name}
+            {of && (
+              <span
+                className="text-zinc-500"
+                title={
+                  of === "the artist" ? "The artist playing" : `A member of ${of} (MusicBrainz)`
+                }
+              >
+                {" "}
+                · {of}
+              </span>
+            )}
+          </span>
+        );
+      })}
+    </>
+  ),
 });
 
 // "Sam Hardaker, Sia +2"
@@ -152,9 +192,15 @@ function names(list: Array<string>, shown = 2): string {
 
 // Credits, samples and covers, and the Genius description: what's behind the song. Folded to who wrote it and
 // when it first came out.
-export function SongInfo({ data, trackId, busy, onAct }: { data: LyricsData } & Act) {
+export function SongInfo({
+  data,
+  artist,
+  trackId,
+  busy,
+  onAct,
+}: { data: LyricsData; artist: ArtistInfo | null } & Act) {
   const writers = data.credits.find((c) => c.label === "Written by")?.names ?? [];
-  const rows = data.credits.map(credit);
+  const rows = data.credits.map((c) => credit(c, artist));
   if (
     rows.length === 0 &&
     data.relations.length === 0 &&

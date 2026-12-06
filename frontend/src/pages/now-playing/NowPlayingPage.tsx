@@ -245,7 +245,7 @@ function SongLyrics({
     <>
       {/* About the song and its artist, apart from the lyrics; side by side from tablet width. */}
       <div className="grid items-start gap-3 sm:grid-cols-2">
-        <SongInfo data={data} trackId={trackId} busy={busy} onAct={onAct} />
+        <SongInfo data={data} artist={artist} trackId={trackId} busy={busy} onAct={onAct} />
         {artist && <ArtistCard artist={artist} />}
       </div>
       <Lyrics
