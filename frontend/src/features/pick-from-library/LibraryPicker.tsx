@@ -31,6 +31,10 @@ const LIBRARY_STALE_MS = 5 * 60_000;
 
 // The end of a list that has more: asks for the next page whenever it's in view (again after each page, if a short
 // page leaves it in view), and says so while one loads.
+// In the library dialog: kept at the top on a solid band while the list under it scrolls.
+const STICKY =
+  "in-[dialog]:sticky in-[dialog]:-top-3 in-[dialog]:z-10 in-[dialog]:-mx-3 in-[dialog]:-mt-3 in-[dialog]:bg-zinc-900 in-[dialog]:p-3";
+
 function LoadMore({ onVisible, loading }: { onVisible: () => void; loading: boolean }) {
   const ref = useRef<HTMLParagraphElement>(null);
   useEffect(() => {
@@ -75,13 +79,11 @@ function Row({ item, onClick }: { item: Collection; onClick: () => void }) {
 }
 
 function Section({
-  title,
   kind,
   first,
   next,
   onPick,
 }: {
-  title: string;
   kind: "playlists" | "albums";
   first: Array<Collection>;
   next: number | null;
@@ -109,13 +111,8 @@ function Section({
   };
   return (
     <div className="flex flex-col gap-1">
-      {/* On a phone the Playlists | Albums switch names the list instead. */}
-      <h3 className="px-2 text-label font-semibold tracking-wider text-emerald-300 uppercase max-sm:sr-only">
-        {title}
-      </h3>
       {items.length === 0 && <p className="text-zinc-400">None saved.</p>}
-      {/* Its own scroll beside the other list; full length in the phone's full-screen library, which scrolls as one. */}
-      <div className="flex max-h-72 flex-col overflow-y-auto max-sm:in-[dialog]:max-h-none">
+      <div className="flex flex-col">
         {items.map((c) => (
           <Row key={c.uri} item={c} onClick={() => onPick(c)} />
         ))}
@@ -193,7 +190,7 @@ function Tracks({
   return (
     <div className="flex flex-col gap-2">
       {/* In the library dialog, back and Play stay in reach while the songs scroll. */}
-      <div className="flex items-center gap-2 in-[dialog]:sticky in-[dialog]:-top-3 in-[dialog]:z-10 in-[dialog]:-mx-3 in-[dialog]:-mt-3 in-[dialog]:bg-zinc-900 in-[dialog]:p-3">
+      <div className={`flex items-center gap-2 ${STICKY}`}>
         <button
           type="button"
           onClick={onBack}
@@ -296,7 +293,7 @@ function LibraryBrowser({
 }: Props & { onPlayed: () => void }) {
   // Kept in this browser, so the library opens again where it was left.
   const [picked, setPicked] = useStoredState<Collection | null>("library-picked", null);
-  // A phone shows one list at a time (side by side on a wider screen), so albums aren't below every playlist.
+  // One list at a time on every screen, switched by the tabs above it.
   const [tab, setTab] = useStoredState<"playlists" | "albums">("library-tab", "playlists");
   // "paged": a library kept from before paging (without *_next) reads as nothing kept.
   const library = useQuery({
@@ -322,8 +319,7 @@ function LibraryBrowser({
       {library.error && <ErrorBox message={library.error.message} />}
       {library.data && (
         <div className="flex flex-col gap-3">
-          {/* Stays at the top of the library dialog, on a solid band so the list doesn't show above it. */}
-          <div className="sm:hidden in-[dialog]:sticky in-[dialog]:-top-3 in-[dialog]:z-10 in-[dialog]:-mx-3 in-[dialog]:-mt-3 in-[dialog]:bg-zinc-900 in-[dialog]:p-3">
+          <div className={STICKY}>
             <div
               role="tablist"
               aria-label="Library"
@@ -335,7 +331,11 @@ function LibraryBrowser({
                   type="button"
                   role="tab"
                   aria-selected={tab === t}
-                  onClick={() => setTab(t)}
+                  onClick={(e) => {
+                    setTab(t);
+                    // The other list starts at its top, not where this one was scrolled to.
+                    e.currentTarget.closest("[data-library-scroll]")?.scrollTo({ top: 0 });
+                  }}
                   className={`flex-1 rounded-full px-4 py-1.5 text-sm font-semibold capitalize transition ${tab === t ? "bg-white/15 text-white" : "text-zinc-400"}`}
                 >
                   {t}
@@ -343,30 +343,23 @@ function LibraryBrowser({
               ))}
             </div>
           </div>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div className={tab === "playlists" ? "" : "max-sm:hidden"}>
-              <Section
-                title="Playlists"
-                kind="playlists"
-                first={library.data.playlists}
-                next={library.data.playlists_next}
-                onPick={setPicked}
-              />
-            </div>
-            <div className={tab === "albums" ? "" : "max-sm:hidden"}>
-              {library.data.albums ? (
-                <Section
-                  title="Albums"
-                  kind="albums"
-                  first={library.data.albums}
-                  next={library.data.albums_next}
-                  onPick={setPicked}
-                />
-              ) : (
-                <p className="text-zinc-400">Log out and in again to see your saved albums.</p>
-              )}
-            </div>
-          </div>
+          {tab === "playlists" ? (
+            <Section
+              kind="playlists"
+              first={library.data.playlists}
+              next={library.data.playlists_next}
+              onPick={setPicked}
+            />
+          ) : library.data.albums ? (
+            <Section
+              kind="albums"
+              first={library.data.albums}
+              next={library.data.albums_next}
+              onPick={setPicked}
+            />
+          ) : (
+            <p className="text-zinc-400">Log out and in again to see your saved albums.</p>
+          )}
         </div>
       )}
     </>
@@ -412,7 +405,7 @@ export function LibraryButton(props: Props) {
         onClose={() => setOpen(false)}
         // A tap on the backdrop (outside the panel) closes it.
         onClick={(e) => e.target === e.currentTarget && e.currentTarget.close()}
-        className="m-0 h-dvh max-h-none w-full max-w-none flex-col bg-zinc-900 text-sm text-zinc-100 backdrop:bg-black/60 open:flex sm:m-auto sm:h-auto sm:max-h-[80vh] sm:max-w-2xl sm:rounded-2xl sm:ring-1 sm:ring-white/10"
+        className="m-0 h-dvh max-h-none w-full max-w-none flex-col bg-zinc-900 text-sm text-zinc-100 backdrop:bg-black/60 open:flex sm:m-auto sm:h-auto sm:max-h-[80vh] sm:max-w-lg sm:rounded-2xl sm:ring-1 sm:ring-white/10"
       >
         <div className="flex items-center gap-2 border-b border-white/10 px-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3">
           <h2 className="flex-1 text-base font-bold">Your library</h2>
