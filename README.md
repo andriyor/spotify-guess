@@ -109,7 +109,9 @@ Around the lyrics it explains the song, each piece from an open source:
   embedding (checked with oEmbed); otherwise a YouTube search link. It doesn't play by itself, and starts muted,
   since Spotify plays the sound. Opened at an IP address (local development) it shows the thumbnail linking to
   YouTube, since YouTube's player refuses those pages.
-- Links to the song on Genius, its lyrics on LRCLIB, the video on YouTube, and the artist on Genius and MusicBrainz.
+- Links to the song on Genius, its lyrics on LRCLIB, the video on YouTube, the artist on Genius and MusicBrainz, and the
+  album on Wikipedia, AllMusic, BBC Music and RateYourMusic when MusicBrainz lists them; each album link's tooltip says
+  what it's good for.
 
 Lines with a Genius explanation are underlined: on a wide screen the explanation shows in a side panel as the line
 plays, and tapping a line pins it (on a phone it opens under the line). Only explanations Genius has reviewed are shown,
@@ -261,6 +263,15 @@ tunnel (`ssh -L 8765:localhost:8765 <host>`, then open http://127.0.0.1:8765).
   the playing track is that mix) and anything more than 20 seconds longer or shorter, and show it only if it came out in
   an earlier year than the edition playing. Version words count only in the suffix ("- Live", "(Demo)"), so "Live For
   You" and its single of the same name aren't taken for live recordings. Results are cached per track.
+- **Album links: Wikipedia, AllMusic, BBC Music and RateYourMusic, from MusicBrainz** (December 2026). The album's
+  MusicBrainz entry lists links to many sites; they come with the request already made for its genres
+  (`inc=genres+url-rels`), so there are no extra requests. Kept: English Wikipedia (how the album was made and received;
+  Wikidata's `Special:GoToLinkedPage` redirect finds the article without a Wikidata request), AllMusic (a critic's
+  review and rating, for nearly every album), the BBC Music review (well written, but the BBC stopped around 2013) and
+  RateYourMusic (listeners' ratings, though it can show a bot check). Left out: Metacritic (its score needs scraping,
+  and the link adds little beside AllMusic), Discogs (pressings, for collectors), WhoSampled (samples and covers come
+  from Genius), Genius's album page, Last.fm and chart or catalogue sites. Sia's *Some People Have REAL Problems* has
+  all four; Deftones' *Around the Fur* has Wikipedia and AllMusic.
 - **Open sources instead of Spotify metadata.** Development-mode Spotify apps get no genres, key or tempo, so:
   LRCLIB for lyrics, Genius for explanations, credits, samples, release date and video, MusicBrainz for genres
   and artist facts, Wikidata and Wikipedia for genre descriptions. None need a key except Genius (a free token,
