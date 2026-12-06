@@ -77,20 +77,24 @@ Around the lyrics it explains the song, each piece from an open source:
   her usual pop, electropop and dance-pop. A label before them ("Album genres:" or "Artist genres:") says which. Tap one
   for a short description from Wikipedia.
 - **The song** (Genius): all credits (writers, producers, players, engineers), the first release date when it's earlier
-  than the edition playing, what it samples or covers and who sampled or covered it, and the Genius description. A play
-  icon beside each sample or cover looks it up on Spotify when tapped and plays its earliest release, or says it isn't
-  on Spotify. It plays after the songs that led to it, so Previous steps back through them rather than into the cover's
-  album: from Sia's song to the Kinks demo it covers, then to another cover of that, Previous goes back to the demo and
-  then to Sia. The album doesn't play on after it, and a restart forgets the way back. A demo or live version named on
-  Genius must be one, and a plain title must be a studio recording; like First release below, the search sees only 10
-  results. Each row lists the most viewed on Genius first, with a small bar each (Spotify gives this app no popularity,
-  and the counts come with the Genius song, so this costs no extra requests). Genius leaves out small counts, so
-  lesser-known songs have no bar and keep Genius's order after the rest.
+  than the edition playing, how many times its lyrics were viewed on Genius, what it samples or covers and who sampled
+  or covered it, each with its artist's genres and its year, and the Genius description. A play icon beside each sample
+  or cover looks it up on Spotify when tapped and plays its earliest release, or says it isn't on Spotify. It plays
+  after the songs that led to it, so Previous steps back through them rather than into the cover's album: from Sia's
+  song to the Kinks demo it covers, then to another cover of that, Previous goes back to the demo and then to Sia. The
+  album doesn't play on after it, and a restart forgets the way back. A demo or live version named on Genius must be
+  one, and a plain title must be a studio recording; like First release below, the search sees only 10 results. Each
+  list puts the most viewed on Genius first, with a small bar each under a "Genius lyrics views" caption: views of the
+  lyrics page, not plays. Spotify gives this app no popularity, and the counts come with the Genius song, so this costs
+  no extra requests. Genius leaves out small counts, so lesser-known songs have no bar and keep Genius's order after the
+  rest. The artist's genres come from MusicBrainz for the rows on screen only, after the page's own look-ups, since it
+  takes one request a second.
 - **The artist** (labelled Artist or Band): where they're from, active years and band members (MusicBrainz), and a
   bio (Genius).
 - The song and the artist each fold to one row with a summary ("Sam Hardaker, Sia +2 · first released 2001";
   "London, United Kingdom · 1997–now"), so the lyrics start near the top; tap to open the whole card. Each stays
   open or closed for the next songs, remembered in the browser.
+- **The cover**: tap the album cover in the player to see it full size.
 - **First release**: when a compilation, reissue or deluxe edition is playing, the player shows the song's first studio
   album or single on Spotify, and plays it within that album when tapped. Only a release from an earlier year counts, so
   the singles out in the months before an album (Thee Sacred Souls' "Live For You" came out on three in 2024) don't
@@ -103,9 +107,11 @@ Around the lyrics it explains the song, each piece from an open source:
 - Links to the song on Genius, its lyrics on LRCLIB, the video on YouTube, and the artist on Genius and MusicBrainz.
 
 Lines with a Genius explanation are underlined: on a wide screen the explanation shows in a side panel as the line
-plays, and tapping a line pins it (on a phone it opens under the line). Only explanations Genius has reviewed are
-shown, and only when the Genius song has the same title and artist, so a cover's notes don't show up. Notes that
-don't match a line, such as ones about a whole "[Intro]", are listed under **More notes** below the lyrics.
+plays, and tapping a line pins it (on a phone it opens under the line). Only explanations Genius has reviewed are shown,
+and only when the Genius song has the same title and artist, so a cover's notes don't show up. Notes that don't match a
+line, such as ones about a whole "[Intro]", are listed under **More notes** below the lyrics. An explanation the artist
+wrote themselves (a verified artist on Genius) is marked "✓ Sia explains". Genius sends some explanations twice, under
+two highlighted spans; each shows once.
 
 ## Setup
 
