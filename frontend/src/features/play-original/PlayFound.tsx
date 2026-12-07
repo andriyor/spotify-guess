@@ -13,6 +13,7 @@ export function PlayFound({
   onAct,
   backUri,
   small = false,
+  alsoBy = [],
 }: {
   name: string;
   artist: string;
@@ -22,6 +23,9 @@ export function PlayFound({
   backUri: string;
   // Inside a chip (the player's "Live version of") rather than beside a list row.
   small?: boolean;
+  // Other credited artists, tried in turn: "Cry For You - Acoustic" is Petra Marklund's, its studio original
+  // only September's.
+  alsoBy?: Array<string>;
 }) {
   const size = small ? "size-5" : "size-8";
   const icon = small ? "size-2.5" : "size-3.5";
@@ -42,14 +46,20 @@ export function PlayFound({
   const play = async () => {
     setState("looking");
     try {
-      const found = await client.fetchQuery({
-        queryKey: ["find", name, artist],
-        queryFn: () =>
-          api<{ track: OriginalVersion }>(
-            `/api/find?${new URLSearchParams({ title: name, artist })}`,
-          ).then((d) => d.track),
-        staleTime: Infinity,
-      });
+      let found: OriginalVersion | null = null;
+      for (const by of [artist, ...alsoBy]) {
+        found = await client.fetchQuery({
+          queryKey: ["find", name, by],
+          queryFn: () =>
+            api<{ track: OriginalVersion | null }>(
+              `/api/find?${new URLSearchParams({ title: name, artist: by })}`,
+            ).then((d) => d.track),
+          staleTime: Infinity,
+        });
+        if (found) {
+          break;
+        }
+      }
       if (!found) {
         setState("missing");
         return;

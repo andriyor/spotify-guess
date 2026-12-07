@@ -41,6 +41,7 @@ export function VersionOf({
           type={`${versionWord} version of`}
           name={studioTitle}
           artist={track.artists[0]}
+          alsoBy={track.artists.slice(1)}
           {...{ busy, onAct, back }}
         />
       )}
@@ -64,6 +65,7 @@ function Chip({
   artist,
   title,
   playable = true,
+  alsoBy,
   busy,
   onAct,
   back,
@@ -73,6 +75,7 @@ function Chip({
   artist: string | null;
   title?: string;
   playable?: boolean;
+  alsoBy?: Array<string>;
   busy: boolean;
   onAct: Act;
   back: string;
@@ -90,7 +93,15 @@ function Chip({
       <span className="shrink-0 font-semibold text-amber-200">{type}</span>
       <span className="truncate text-zinc-300">{what}</span>
       {canPlay && (
-        <PlayFound small name={name} artist={artist} busy={busy} onAct={onAct} backUri={back} />
+        <PlayFound
+          small
+          name={name}
+          artist={artist}
+          alsoBy={alsoBy}
+          busy={busy}
+          onAct={onAct}
+          backUri={back}
+        />
       )}
     </p>
   );
