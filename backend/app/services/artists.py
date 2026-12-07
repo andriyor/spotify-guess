@@ -35,10 +35,10 @@ MAX_RETRY_AFTER_S = 10
 FAILED_FOR_S = 60
 
 
-def retry_after(r) -> float:
+def retry_after(response) -> float:
     """Seconds a 503 asks to wait (its Retry-After, which MusicBrainz sends as whole seconds), else one."""
     try:
-        return min(max(float(r.headers.get("Retry-After", MIN_INTERVAL_S)), MIN_INTERVAL_S), MAX_RETRY_AFTER_S)
+        return min(max(float(response.headers.get("Retry-After", MIN_INTERVAL_S)), MIN_INTERVAL_S), MAX_RETRY_AFTER_S)
     except AttributeError, TypeError, ValueError:
         return MIN_INTERVAL_S
 
@@ -48,17 +48,17 @@ def album_links(relations: list[dict]) -> dict[str, str]:
     BBC Music review (well written, for albums up to about 2013), RateYourMusic (community ratings) and English
     Wikipedia (background and reception)."""
     links = {}
-    for r in relations:
-        url = (r.get("url") or {}).get("resource", "")
-        if r.get("type") == "allmusic":
+    for relation in relations:
+        url = (relation.get("url") or {}).get("resource", "")
+        if relation.get("type") == "allmusic":
             links.setdefault("allmusic", url)
-        elif r.get("type") == "review" and "bbc.co.uk/music/reviews/" in url:
+        elif relation.get("type") == "review" and "bbc.co.uk/music/reviews/" in url:
             links.setdefault("bbc", url)
         elif "rateyourmusic.com/release/" in url:  # listed among "other databases"
             links.setdefault("rateyourmusic", url)
-        elif r.get("type") == "wikipedia" and url.startswith("https://en.wikipedia.org/"):
+        elif relation.get("type") == "wikipedia" and url.startswith("https://en.wikipedia.org/"):
             links["wikipedia"] = url  # a direct English article beats the Wikidata redirect
-        elif r.get("type") == "wikidata" and (qid := url.rstrip("/").rsplit("/", 1)[-1]).startswith("Q"):
+        elif relation.get("type") == "wikidata" and (qid := url.rstrip("/").rsplit("/", 1)[-1]).startswith("Q"):
             # Wikidata redirects to the item's English Wikipedia article, so no request is needed to find it.
             # shortcut: an item without an English article lands on a Wikidata error page; look it up if that shows.
             links.setdefault("wikipedia", f"https://www.wikidata.org/wiki/Special:GoToLinkedPage/enwiki/{qid}")
@@ -113,17 +113,17 @@ class MusicBrainz:
                 if wait > 0:
                     self.sleep(wait)
                 self.last_call = self.clock()
-                r = self.http.get(
+                response = self.http.get(
                     f"{MUSICBRAINZ}{path}", params={**params, "fmt": "json"}, headers=HEADERS, timeout=TIMEOUT
                 )
-                if r.status_code == 503:
+                if response.status_code == 503:
                     # Busy or rate limiting: wait as long as its Retry-After asks (1 second so far), holding every
                     # other request (other artists, other pages) back as long.
-                    self.last_call += retry_after(r) - MIN_INTERVAL_S
-            if r.status_code != 503 or attempt == TRIES - 1:
+                    self.last_call += retry_after(response) - MIN_INTERVAL_S
+            if response.status_code != 503 or attempt == TRIES - 1:
                 break
-        r.raise_for_status()
-        return r.json()
+        response.raise_for_status()
+        return response.json()
 
     def artist(self, name: str) -> dict | None:
         """Genres (top three by votes), type, where from, active years and band members.
@@ -140,27 +140,27 @@ class MusicBrainz:
         match = next((a for a in found if normalize(a["name"]) == normalize(name) and a.get("score", 0) >= 90), None)
         info = {}
         if match:
-            a = self._get(f"/artist/{match['id']}", inc="genres+artist-rels")
-            ranked = sorted(a.get("genres", []), key=lambda g: -g.get("count", 0))
-            life = a.get("life-span") or {}
+            artist = self._get(f"/artist/{match['id']}", inc="genres+artist-rels")
+            ranked = sorted(artist.get("genres", []), key=lambda g: -g.get("count", 0))
+            life = artist.get("life-span") or {}
             info = {
                 "genres": distinct_genres([g["name"] for g in ranked[:TOP]]),  # not refilled: fewer, shorter chips
-                "type": a.get("type"),  # "Group", "Person", ...
-                "area": (a.get("area") or {}).get("name"),
-                "begin_area": (a.get("begin-area") or {}).get("name"),
+                "type": artist.get("type"),  # "Group", "Person", ...
+                "area": (artist.get("area") or {}).get("name"),
+                "begin_area": (artist.get("begin-area") or {}).get("name"),
                 "begin": life.get("begin"),
                 "end": life.get("end"),
                 "ended": bool(life.get("ended")),
                 "musicbrainz_url": f"https://musicbrainz.org/artist/{match['id']}",
                 "members": [
                     {
-                        "name": r["artist"]["name"],
-                        "begin": r.get("begin"),
-                        "end": r.get("end"),
-                        "ended": bool(r.get("ended")),
+                        "name": relation["artist"]["name"],
+                        "begin": relation.get("begin"),
+                        "end": relation.get("end"),
+                        "ended": bool(relation.get("ended")),
                     }
-                    for r in a.get("relations", [])
-                    if r.get("type") == "member of band" and r.get("direction") == "backward"
+                    for relation in artist.get("relations", [])
+                    if relation.get("type") == "member of band" and relation.get("direction") == "backward"
                 ],
             }
         return info
@@ -237,9 +237,9 @@ class GenreInfo:
         self.cache = Cache("genre", CACHE_SIZE, store)
 
     def _json(self, url: str, **params) -> dict:
-        r = self.http.get(url, params=params, headers=HEADERS, timeout=TIMEOUT)
-        r.raise_for_status()
-        return r.json()
+        response = self.http.get(url, params=params, headers=HEADERS, timeout=TIMEOUT)
+        response.raise_for_status()
+        return response.json()
 
     def describe(self, name: str) -> dict | None:
         """{"name", "summary", "url"}, or None when Wikipedia has no article for it. Raises on network errors."""

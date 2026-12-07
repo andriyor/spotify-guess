@@ -80,9 +80,9 @@ export function Lyrics({
 
   const notesByLine = useMemo(() => {
     const map = new Map<number, Array<Annotation>>();
-    for (const a of data.annotations) {
-      for (let i = a.start; i <= a.end; i++) {
-        map.set(i, [...(map.get(i) ?? []), a]);
+    for (const note of data.annotations) {
+      for (let i = note.start; i <= note.end; i++) {
+        map.set(i, [...(map.get(i) ?? []), note]);
       }
     }
     return map;

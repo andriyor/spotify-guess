@@ -23,8 +23,8 @@ PLAYLIST_RE = re.compile(
 
 
 def parse_playlist_id(url: str) -> str | None:
-    m = PLAYLIST_RE.match(url.strip())
-    return m.group(1) if m else None
+    match = PLAYLIST_RE.match(url.strip())
+    return match.group(1) if match else None
 
 
 @router.post("/room")

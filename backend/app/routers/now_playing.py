@@ -51,8 +51,8 @@ def get_lyrics(track_id: str, host: HostBetweenRounds, lyrics: LyricsDep):
     check_track_id(track_id)
     if (hit := lyrics.cached(track_id)) is not None:
         return hit
-    t = host.music.track(track_id)
-    return lyrics.get(track_id, t["artists"], t["name"], t["album"], t["duration_ms"])
+    track = host.music.track(track_id)
+    return lyrics.get(track_id, track["artists"], track["name"], track["album"], track["duration_ms"])
 
 
 @router.get("/original")
@@ -68,9 +68,9 @@ def get_tempo(track_id: str, host: HostBetweenRounds, tempo: TempoDep):
     check_track_id(track_id)
     if (hit := tempo.cache.get(track_id)) is not MISS:
         return {"bpm": hit}
-    t = host.music.track(track_id)
+    track = host.music.track(track_id)
     try:
-        return {"bpm": tempo.get(track_id, t["artists"], t["name"], t["duration_ms"])}
+        return {"bpm": tempo.get(track_id, track["artists"], track["name"], track["duration_ms"])}
     except requests.RequestException, ValueError:
         raise HTTPException(502, "Deezer didn't answer, try again") from None
 

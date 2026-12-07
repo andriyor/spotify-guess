@@ -31,12 +31,12 @@ export function Slider({
   onCommit,
 }: Props) {
   const ref = useRef<HTMLDivElement>(null);
-  const pct = max > min ? ((value - min) / (max - min)) * 100 : 0;
+  const percent = max > min ? ((value - min) / (max - min)) * 100 : 0;
 
   function seekTo(e: PointerEvent) {
     const rect = ref.current!.getBoundingClientRect();
-    const frac = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
-    onChange(min + Math.round((frac * (max - min)) / step) * step);
+    const fraction = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
+    onChange(min + Math.round((fraction * (max - min)) / step) * step);
   }
 
   return (
@@ -58,13 +58,13 @@ export function Slider({
       <div className="h-1 w-full overflow-hidden rounded-full bg-white/15">
         <div
           className={`h-full ${muted ? "bg-zinc-400" : "bg-emerald-400"}`}
-          style={{ width: `${pct}%` }}
+          style={{ width: `${percent}%` }}
         />
       </div>
       <div
         aria-hidden
         className={`absolute ${muted ? "size-3" : "size-3.5"} -translate-x-1/2 rounded-full bg-white shadow ring-emerald-400 transition-transform group-active:scale-125 group-has-focus-visible:ring-2`}
-        style={{ left: `${pct}%` }}
+        style={{ left: `${percent}%` }}
       />
       <input
         type="range"

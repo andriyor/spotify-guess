@@ -82,8 +82,8 @@ class Game:
         if not 1 <= len(name) <= 20:
             raise AppError(400, "Name must be 1-20 characters")
         with self.lock:
-            for pid, p in self.players.items():
-                if p["name"].lower() == name.lower():
+            for pid, player in self.players.items():
+                if player["name"].lower() == name.lower():
                     return pid  # rejoining from a reloaded or new device keeps the score
             pid = uuid.uuid4().hex
             self.players[pid] = {"name": name, "score": 0}
@@ -116,8 +116,8 @@ class Game:
             self._check_player(pid)
             if self.phase in ("playing", "buzzed"):
                 raise AppError(409, "Wait for the round to finish")
-            for p in self.players.values():
-                p["score"] = 0
+            for player in self.players.values():
+                player["score"] = 0
             self.round = 0
             self.phase, self.track, self.result, self.buzzer = "idle", None, None, None
 

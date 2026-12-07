@@ -97,9 +97,9 @@ class Hosts:
     def load(self):
         """Hosts who logged in before a restart stay logged in; their rooms, like games, don't survive it."""
         with self.lock:
-            for f in os.listdir(self.token_dir):
-                if f.endswith(".json"):
-                    user_id = f.removesuffix(".json")
+            for filename in os.listdir(self.token_dir):
+                if filename.endswith(".json"):
+                    user_id = filename.removesuffix(".json")
                     profile = self.store.get("host", user_id)
                     # Saved before profile pictures were kept: just the name.
                     profile = (
@@ -127,7 +127,7 @@ class Hosts:
             os.remove(self._app_file(user_id))
         with self.lock:
             host = self._host(user_id, name, image)
-            host.music.sp = self._spotify(user_id)  # this login may be through another app than the last one
+            host.music.spotify = self._spotify(user_id)  # this login may be through another app than the last one
         self.store.put("host", user_id, {"name": name, "image": image})
         session = secrets.token_urlsafe(32)
         self.store.put("session", session, user_id)  # sessions last as long as the store keeps rows (30 days)

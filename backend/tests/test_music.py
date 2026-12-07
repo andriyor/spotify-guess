@@ -154,14 +154,14 @@ def test_now_playing_track():
         "album": {"name": "Al", "images": [{"url": "img"}], "release_date": "2001-04-23"},
         "duration_ms": 9000,
     }
-    np = SpotifyMusic(
+    playback = SpotifyMusic(
         PlaybackSp({"is_playing": True, "progress_ms": 1234, "device": {"id": "pi", "name": "Pi"}, "item": item})
     ).now_playing()
-    assert np["track"]["year"] == "2001"
+    assert playback["track"]["year"] == "2001"
     assert (
-        np["track"]["artists"] == ["A", "B"]
-        and np["progress_ms"] == 1234
-        and np["device"] == {"id": "pi", "name": "Pi", "type": "", "volume_percent": None}  # no volume support
+        playback["track"]["artists"] == ["A", "B"]
+        and playback["progress_ms"] == 1234
+        and playback["device"] == {"id": "pi", "name": "Pi", "type": "", "volume_percent": None}  # no volume support
     )
     speaker = {"id": "pi", "name": "Pi", "volume_percent": 40, "supports_volume": True}
     assert SpotifyMusic(PlaybackSp({"device": speaker})).now_playing()["device"]["volume_percent"] == 40
@@ -234,8 +234,8 @@ def test_long_pause_keeps_the_last_song_and_play_resumes_it():
     m.now_playing()
     sp.playback = None  # Spotify dropped the paused session
     m._changed()
-    np = m.now_playing()
-    assert np["track"]["name"] == "T" and np["is_playing"] is False and np["progress_ms"] == 4000
+    playback = m.now_playing()
+    assert playback["track"]["name"] == "T" and playback["is_playing"] is False and playback["progress_ms"] == 4000
     m.play_pause()
     assert sp.started == {
         "device_id": "pi",

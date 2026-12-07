@@ -76,13 +76,13 @@ BRACKETED = re.compile(r"\(.*?\)|\[.*?\]")
 
 def _best_spans(words: list[str], fragment: list[str]) -> list[tuple[int, int]]:
     """Word ranges (first, last) where the fragment matches, best first and never overlapping."""
-    n = len(fragment)
+    size = len(fragment)
     candidates = []
-    for i in range(max(1, len(words) - n + 1)):
-        m = difflib.SequenceMatcher(None, fragment, words[i : i + n], autojunk=False)
-        if m.ratio() >= MATCH_RATIO:
-            blocks = [b for b in m.get_matching_blocks() if b.size]
-            candidates.append((m.ratio(), i + blocks[0].b, i + blocks[-1].b + blocks[-1].size - 1))
+    for i in range(max(1, len(words) - size + 1)):
+        matcher = difflib.SequenceMatcher(None, fragment, words[i : i + size], autojunk=False)
+        if matcher.ratio() >= MATCH_RATIO:
+            blocks = [b for b in matcher.get_matching_blocks() if b.size]
+            candidates.append((matcher.ratio(), i + blocks[0].b, i + blocks[-1].b + blocks[-1].size - 1))
     spans = []
     for _, first, last in sorted(candidates, reverse=True):
         if all(last < start or first > end for start, end in spans):
@@ -196,36 +196,36 @@ class Lyrics:
         )
         bio = None
         if artist:
-            a = self._genius(f"/artists/{artist['id']}", text_format="plain")["artist"]
-            text = ((a.get("description") or {}).get("plain") or "").strip()
+            profile = self._genius(f"/artists/{artist['id']}", text_format="plain")["artist"]
+            text = ((profile.get("description") or {}).get("plain") or "").strip()
             if text and text != "?":
-                bio = {"bio": text, "genius_artist_url": a.get("url")}
+                bio = {"bio": text, "genius_artist_url": profile.get("url")}
         self.bios.put(key, bio)
         return bio
 
     def _lrclib(self, artist: str, title: str, album: str, duration_s: float) -> tuple[list[dict], bool, str | None]:
-        r = self.http.get(
+        response = self.http.get(
             f"{LRCLIB}/get",
             params={"artist_name": artist, "track_name": title, "album_name": album, "duration": round(duration_s)},
             headers=HEADERS,
             timeout=TIMEOUT,
         )
-        found = r.json() if r.status_code == 200 else None
+        found = response.json() if response.status_code == 200 else None
         if not found:
-            r = self.http.get(
+            response = self.http.get(
                 f"{LRCLIB}/search",
                 params={"artist_name": artist, "track_name": clean_title(title)},
                 headers=HEADERS,
                 timeout=TIMEOUT,
             )
-            r.raise_for_status()
+            response.raise_for_status()
             found = next(
                 (
-                    x
+                    candidate
                     # Word-timed lyrics first, when several versions fit.
-                    for x in sorted(r.json(), key=lambda x: not x.get("hasWordSync"))
-                    if abs((x.get("duration") or 0) - duration_s) <= 2
-                    and (x.get("syncedLyrics") or x.get("plainLyrics"))
+                    for candidate in sorted(response.json(), key=lambda candidate: not candidate.get("hasWordSync"))
+                    if abs((candidate.get("duration") or 0) - duration_s) <= 2
+                    and (candidate.get("syncedLyrics") or candidate.get("plainLyrics"))
                 ),
                 None,
             )
@@ -240,14 +240,14 @@ class Lyrics:
         return [{"t_ms": None, "text": line.strip()} for line in plain.splitlines()], False, url
 
     def _genius(self, path: str, **params) -> dict:
-        r = self.http.get(
+        response = self.http.get(
             f"{GENIUS}{path}",
             params=params,
             headers={**HEADERS, "Authorization": f"Bearer {self.genius_token}"},
             timeout=TIMEOUT,
         )
-        r.raise_for_status()
-        return r.json()["response"]
+        response.raise_for_status()
+        return response.json()["response"]
 
     def _genius_song(self, artists: list[str], title: str) -> dict | None:
         """The Genius song for this track, only when artist and title really match."""
@@ -304,34 +304,34 @@ class Lyrics:
         relations = [
             {
                 "type": RELATION_LABELS.get(
-                    r["relationship_type"], r["relationship_type"].replace("_", " ").capitalize()
+                    relation["relationship_type"], relation["relationship_type"].replace("_", " ").capitalize()
                 ),
                 "songs": [
                     {
-                        "title": x["full_title"],
-                        "url": x.get("url"),
+                        "title": related["full_title"],
+                        "url": related.get("url"),
                         # Separately, to look the song up on Spotify.
-                        "name": x.get("title"),
-                        "artist": (x.get("primary_artist") or {}).get("name"),
+                        "name": related.get("title"),
+                        "artist": (related.get("primary_artist") or {}).get("name"),
                         # Genius leaves out small counts, so many songs have none.
-                        "pageviews": (x.get("stats") or {}).get("pageviews"),
-                        "year": (x.get("release_date_components") or {}).get("year"),  # often missing
+                        "pageviews": (related.get("stats") or {}).get("pageviews"),
+                        "year": (related.get("release_date_components") or {}).get("year"),  # often missing
                     }
                     # Most viewed first, before the cut, so the best known are kept; the rest in Genius's order
                     # (a stable sort).
-                    for x in sorted(r["songs"], key=lambda x: -((x.get("stats") or {}).get("pageviews") or 0))[
-                        :MAX_RELATED
-                    ]
+                    for related in sorted(
+                        relation["songs"], key=lambda related: -((related.get("stats") or {}).get("pageviews") or 0)
+                    )[:MAX_RELATED]
                 ],
             }
-            for r in song.get("song_relationships") or []
-            if r.get("songs") and r.get("relationship_type") not in HIDDEN_RELATIONS
+            for relation in song.get("song_relationships") or []
+            if relation.get("songs") and relation.get("relationship_type") not in HIDDEN_RELATIONS
         ]
         video = next(
             (
                 m.group(1)
-                for x in song.get("media") or []
-                if x.get("provider") == "youtube" and (m := YOUTUBE_ID.search(x.get("url") or ""))
+                for media in song.get("media") or []
+                if media.get("provider") == "youtube" and (m := YOUTUBE_ID.search(media.get("url") or ""))
             ),
             None,
         )
@@ -352,7 +352,7 @@ class Lyrics:
         """YouTube's oEmbed answers 4xx for a removed, private or not-embeddable video, so the page can search
         instead."""
         try:
-            r = self.http.get(
+            response = self.http.get(
                 "https://www.youtube.com/oembed",
                 params={"url": f"https://www.youtube.com/watch?v={video_id}", "format": "json"},
                 headers=HEADERS,
@@ -360,4 +360,4 @@ class Lyrics:
             )
         except requests.RequestException:
             return True  # an outage isn't proof the video is gone; results are cached for weeks
-        return not 400 <= r.status_code < 500
+        return not 400 <= response.status_code < 500

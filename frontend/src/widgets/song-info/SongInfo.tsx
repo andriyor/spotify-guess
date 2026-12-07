@@ -59,22 +59,22 @@ const credit = (c: LyricsData["credits"][number], artist: ArtistInfo | null, cov
       {c.names.map((name, i) => {
         const found = WRITING.test(c.label) ? role(name, artist) : null;
         // On a cover an outside writer goes without saying (the "Cover of" pill says it); the act writing it doesn't.
-        const of = found?.outside && cover ? null : found;
+        const pill = found?.outside && cover ? null : found;
         return (
           <span key={name}>
             {i > 0 && ", "}
             {name}
-            {of && (
+            {pill && (
               // A pill, so who wrote it reads at a glance: green from the act, amber from outside it.
               <span
-                title={of.title}
+                title={pill.title}
                 className={`ml-1.5 inline-block rounded-full px-1.5 align-[1px] text-label font-semibold ring-1 ring-inset ${
-                  of.outside
+                  pill.outside
                     ? "bg-amber-400/10 text-amber-200 ring-amber-400/30"
                     : "bg-emerald-400/10 text-emerald-200 ring-emerald-400/30"
                 }`}
               >
-                {of.label}
+                {pill.label}
               </span>
             )}
           </span>

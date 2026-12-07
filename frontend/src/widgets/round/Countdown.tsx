@@ -11,8 +11,8 @@ export function Countdown({
   config: GameState["config"];
 }) {
   const remaining = Math.max(0, 1 - elapsed / config.round_seconds);
-  const r = 52;
-  const c = 2 * Math.PI * r;
+  const radius = 52;
+  const circumference = 2 * Math.PI * radius;
   const tone =
     points > (config.max_points * 2) / 3
       ? "text-emerald-400"
@@ -22,17 +22,24 @@ export function Countdown({
   return (
     <div className="relative mx-auto size-44">
       <svg viewBox="0 0 120 120" className="size-full -rotate-90" aria-hidden="true">
-        <circle cx="60" cy="60" r={r} fill="none" strokeWidth="9" className="stroke-white/10" />
         <circle
           cx="60"
           cy="60"
-          r={r}
+          r={radius}
+          fill="none"
+          strokeWidth="9"
+          className="stroke-white/10"
+        />
+        <circle
+          cx="60"
+          cy="60"
+          r={radius}
           fill="none"
           strokeWidth="9"
           strokeLinecap="round"
           stroke="currentColor"
-          strokeDasharray={c}
-          strokeDashoffset={c * (1 - remaining)}
+          strokeDasharray={circumference}
+          strokeDashoffset={circumference * (1 - remaining)}
           className={`${tone} transition-[stroke-dashoffset] duration-200 ease-linear`}
         />
       </svg>

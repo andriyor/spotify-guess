@@ -40,18 +40,18 @@ class Tempo:
         want_title = normalize(clean_title(title))
         want_artists = {normalize(a) for a in artists}
         hits = [
-            h
-            for h in self._deezer("/search", q=f"{artists[0]} {clean_title(title)}", limit=10).get("data", [])
-            if normalize(h.get("artist", {}).get("name", "")) in want_artists
-            and normalize(clean_title(h.get("title", ""))) == want_title
-            and abs(h.get("duration", 0) - duration_s) <= MAX_DURATION_DIFF_S
+            hit
+            for hit in self._deezer("/search", q=f"{artists[0]} {clean_title(title)}", limit=10).get("data", [])
+            if normalize(hit.get("artist", {}).get("name", "")) in want_artists
+            and normalize(clean_title(hit.get("title", ""))) == want_title
+            and abs(hit.get("duration", 0) - duration_s) <= MAX_DURATION_DIFF_S
         ]
-        return [h["id"] for h in sorted(hits, key=lambda h: abs(h["duration"] - duration_s))]
+        return [hit["id"] for hit in sorted(hits, key=lambda hit: abs(hit["duration"] - duration_s))]
 
     def _deezer(self, path: str, **params) -> dict:
-        r = self.http.get(f"{DEEZER}{path}", params=params, timeout=TIMEOUT)
-        r.raise_for_status()
-        data = r.json()
+        response = self.http.get(f"{DEEZER}{path}", params=params, timeout=TIMEOUT)
+        response.raise_for_status()
+        data = response.json()
         # Deezer answers its errors, its quota among them, with 200 and an "error" object.
         if "error" in data:
             raise requests.HTTPError(f"Deezer: {data['error'].get('message', 'error')}")

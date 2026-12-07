@@ -10,7 +10,7 @@ type Json = string | number | boolean | null | Array<Json> | { [key: string]: Js
 export type Body = { [key: string]: Json };
 
 export async function api<T>(path: string, body?: Body): Promise<T> {
-  const res = await fetch(
+  const response = await fetch(
     path,
     body && {
       method: "POST",
@@ -18,10 +18,10 @@ export async function api<T>(path: string, body?: Body): Promise<T> {
       body: JSON.stringify(body),
     },
   );
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) {
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
     throw new ApiError(
-      res.status,
+      response.status,
       typeof data.detail === "string" ? data.detail : "Request failed",
     );
   }

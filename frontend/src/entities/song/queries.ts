@@ -24,22 +24,22 @@ type Playing = Extract<NowPlayingState, { hidden: false }>;
 
 // What Spotify will report once a control has taken effect. A skip's song isn't known yet, so it shows the current
 // one from the start until the next poll brings the new one (Spotify's "previous" restarts a song past 3 seconds).
-function expected(cur: Playing, receivedAt: number, path: string, body: Body): Playing {
-  const at = cur.progress_ms + (cur.is_playing ? Date.now() - receivedAt : 0);
+function expected(current: Playing, receivedAt: number, path: string, body: Body): Playing {
+  const at = current.progress_ms + (current.is_playing ? Date.now() - receivedAt : 0);
   switch (path) {
     case "/api/player/play-pause":
-      return { ...cur, is_playing: !cur.is_playing, progress_ms: at };
+      return { ...current, is_playing: !current.is_playing, progress_ms: at };
     case "/api/player/next":
     case "/api/player/previous":
-      return { ...cur, is_playing: true, progress_ms: 0 };
+      return { ...current, is_playing: true, progress_ms: 0 };
     case "/api/seek":
-      return { ...cur, progress_ms: Number(body.position_ms) };
+      return { ...current, progress_ms: Number(body.position_ms) };
     case "/api/volume":
-      return cur.device
-        ? { ...cur, device: { ...cur.device, volume_percent: Number(body.volume_percent) } }
-        : cur;
+      return current.device
+        ? { ...current, device: { ...current.device, volume_percent: Number(body.volume_percent) } }
+        : current;
     default:
-      return cur;
+      return current;
   }
 }
 
@@ -55,8 +55,10 @@ export function usePlayerControl() {
       // A poll already on its way would bring back the old state, so drop it.
       await queryClient.cancelQueries({ queryKey: NOW_PLAYING_KEY });
       const before = queryClient.getQueryState<NowPlayingState>(NOW_PLAYING_KEY);
-      queryClient.setQueryData<NowPlayingState>(NOW_PLAYING_KEY, (cur) =>
-        cur && !cur.hidden ? expected(cur, before?.dataUpdatedAt ?? Date.now(), path, body) : cur,
+      queryClient.setQueryData<NowPlayingState>(NOW_PLAYING_KEY, (current) =>
+        current && !current.hidden
+          ? expected(current, before?.dataUpdatedAt ?? Date.now(), path, body)
+          : current,
       );
       return { before };
     },
