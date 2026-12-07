@@ -1,6 +1,5 @@
-import { useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Loader2, Play, X } from "lucide-react";
-import { useState } from "react";
 import { findQuery } from "../../entities/song/queries";
 import type { Body } from "../../shared/api/client";
 
@@ -29,8 +28,22 @@ export function PlayFound({
   const size = small ? "size-5" : "size-8";
   const icon = small ? "size-2.5" : "size-3.5";
   const client = useQueryClient();
-  const [state, setState] = useState<"idle" | "looking" | "missing" | "failed">("idle");
-  if (state === "missing") {
+  // Resolves to null when the song isn't on Spotify.
+  const {
+    mutate: play,
+    isPending,
+    isError,
+    data,
+  } = useMutation({
+    mutationFn: async () => {
+      const found = await client.fetchQuery(findQuery(name, artists));
+      if (found) {
+        await onAct("/api/play-after", { track_uri: found.uri, back_uri: backUri });
+      }
+      return found;
+    },
+  });
+  if (data === null) {
     return (
       <span
         role="img"
@@ -42,34 +55,18 @@ export function PlayFound({
       </span>
     );
   }
-  const play = async () => {
-    setState("looking");
-    try {
-      const found = await client.fetchQuery(findQuery(name, artists));
-      if (!found) {
-        setState("missing");
-        return;
-      }
-      await onAct("/api/play-after", { track_uri: found.uri, back_uri: backUri });
-      setState("idle");
-    } catch {
-      setState("failed");
-    }
-  };
   return (
     <button
       type="button"
-      disabled={busy || state === "looking"}
-      onClick={() => void play()}
+      disabled={busy || isPending}
+      onClick={() => play()}
       title={
-        state === "failed"
-          ? "Couldn’t look it up, tap to retry"
-          : `Play “${name}” by ${artist} on Spotify`
+        isError ? "Couldn’t look it up, tap to retry" : `Play “${name}” by ${artist} on Spotify`
       }
       aria-label={`Play ${name} by ${artist}`}
-      className={`grid ${size} shrink-0 place-items-center rounded-full text-emerald-950 transition disabled:opacity-50 ${state === "failed" ? "bg-red-400 hover:bg-red-300" : "bg-emerald-400 hover:bg-emerald-300"}`}
+      className={`grid ${size} shrink-0 place-items-center rounded-full text-emerald-950 transition disabled:opacity-50 ${isError ? "bg-red-400 hover:bg-red-300" : "bg-emerald-400 hover:bg-emerald-300"}`}
     >
-      {state === "looking" ? (
+      {isPending ? (
         <Loader2 className={`${icon} animate-spin`} />
       ) : (
         <Play className={`ml-0.5 ${icon}`} fill="currentColor" />
