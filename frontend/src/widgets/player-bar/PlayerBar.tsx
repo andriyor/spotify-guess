@@ -224,7 +224,7 @@ export function PlayerBar({
             {!np.hidden && <GenrePills genres={genres} from={genresFrom} {...genre} />}
             {track && !np.hidden && (
               <div className="flex flex-wrap gap-x-2">
-                <VersionOf trackId={track.id} />
+                <VersionOf track={track} busy={busy} onAct={onAct} />
                 <PlayOriginal trackId={track.id} busy={busy} onAct={onAct} />
               </div>
             )}

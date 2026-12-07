@@ -12,6 +12,7 @@ export function PlayFound({
   busy,
   onAct,
   backUri,
+  small = false,
 }: {
   name: string;
   artist: string;
@@ -19,7 +20,11 @@ export function PlayFound({
   onAct: (path: string, body?: Body) => Promise<boolean>;
   // The song whose card lists this one.
   backUri: string;
+  // Inside a chip (the player's "Live version of") rather than beside a list row.
+  small?: boolean;
 }) {
+  const size = small ? "size-5" : "size-8";
+  const icon = small ? "size-2.5" : "size-3.5";
   const client = useQueryClient();
   const [state, setState] = useState<"idle" | "looking" | "missing" | "failed">("idle");
   if (state === "missing") {
@@ -28,9 +33,9 @@ export function PlayFound({
         role="img"
         aria-label="Not on Spotify"
         title="Not on Spotify"
-        className="grid size-8 shrink-0 place-items-center rounded-full bg-white/5 text-zinc-500"
+        className={`grid ${size} shrink-0 place-items-center rounded-full bg-white/5 text-zinc-500`}
       >
-        <X className="size-3.5" />
+        <X className={icon} />
       </span>
     );
   }
@@ -66,12 +71,12 @@ export function PlayFound({
           : `Play “${name}” by ${artist} on Spotify`
       }
       aria-label={`Play ${name} by ${artist}`}
-      className={`grid size-8 shrink-0 place-items-center rounded-full text-emerald-950 transition disabled:opacity-50 ${state === "failed" ? "bg-red-400 hover:bg-red-300" : "bg-emerald-400 hover:bg-emerald-300"}`}
+      className={`grid ${size} shrink-0 place-items-center rounded-full text-emerald-950 transition disabled:opacity-50 ${state === "failed" ? "bg-red-400 hover:bg-red-300" : "bg-emerald-400 hover:bg-emerald-300"}`}
     >
       {state === "looking" ? (
-        <Loader2 className="size-3.5 animate-spin" />
+        <Loader2 className={`${icon} animate-spin`} />
       ) : (
-        <Play className="ml-0.5 size-3.5" fill="currentColor" />
+        <Play className={`ml-0.5 ${icon}`} fill="currentColor" />
       )}
     </button>
   );
