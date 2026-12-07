@@ -6,6 +6,8 @@ test.each([
   ["Song (Demo)", "Song", "Demo"],
   ["Song (Demo) - Remastered 2011", "Song", "Demo"],
   ["Song - Acoustic Version", "Song", "Acoustic"],
+  ["Song - LIVE", "Song", "Live"],
+  ["Song (live)", "Song", "Live"],
   // A remaster is the same recording, and a version word in the song's own name isn't a version.
   ["Song - Remastered 2011", "Song", undefined],
   ["Live For You", "Live For You", undefined],

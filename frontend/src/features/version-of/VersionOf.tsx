@@ -38,7 +38,7 @@ export function VersionOf({
     <>
       {showTitleVersion && (
         <Chip
-          type={`${versionWord[0].toUpperCase()}${versionWord.slice(1).toLowerCase()} version of`}
+          type={`${versionWord} version of`}
           name={studioTitle}
           artist={track.artists[0]}
           {...{ busy, onAct, back }}
