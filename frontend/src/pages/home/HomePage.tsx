@@ -1,28 +1,10 @@
-import { AudioLines, Gamepad2, Headphones } from "lucide-react";
+import { Headphones } from "lucide-react";
 import { useMe } from "../../entities/host/queries";
 import { OwnAppLogin } from "../../features/login-own-app/OwnAppLogin";
 import { ErrorBox, HeroIcon, Title } from "../../shared/ui/ui";
-import { FeatureCard, Features } from "./FeatureCard";
 import { Footer } from "./Footer";
-import { RoomActions } from "./RoomActions";
-
-const LISTEN_FEATURES = [
-  "Lyrics synced to the song, tap a line to jump there",
-  "What the lines mean, from Genius",
-  "Writers, producers, samples and covers",
-  "The artist: where from, members, bio and genres",
-  "The first release when a reissue or compilation plays",
-  "The music video, and links to every source",
-  "Play from your own playlists and albums",
-];
-
-const GAME_FEATURES = [
-  "Songs from any playlist, on any Spotify speaker",
-  "Buzz in with the title, the artist or both",
-  "Points drop the longer you wait",
-  "Players judge each answer, the scoreboard keeps count",
-  "Players join with the link and a name, no login",
-];
+import { GameCard } from "./GameCard";
+import { NowPlayingCard } from "./NowPlayingCard";
 
 // Hosts log in with Spotify to listen closely or start a game; guests come in through the room link instead.
 export function HomePage() {
@@ -52,41 +34,9 @@ export function HomePage() {
       {me.error && <ErrorBox message={me.error.message} />}
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-        <FeatureCard
-          icon={AudioLines}
-          title="Now playing"
-          text="For listening closely, one song at a time: everything known about the song playing, and no feeds, recommendations or autoplay pulling you to the next thing."
-          actions={
-            host && (
-              <a
-                href="#now"
-                className="rounded-2xl bg-emerald-400 px-4 py-3 text-center font-semibold text-emerald-950 transition hover:bg-emerald-300"
-              >
-                Open Now playing
-              </a>
-            )
-          }
-        >
-          <Features items={LISTEN_FEATURES} />
-        </FeatureCard>
+        <NowPlayingCard loggedIn={Boolean(host)} />
 
-        <FeatureCard
-          icon={Gamepad2}
-          title="Guessing game"
-          text="Songs from a playlist play on your speaker; friends buzz in from any phone or computer. Players don’t need Spotify, just the room link."
-          actions={
-            <>
-              {host && <RoomActions room={room} />}
-              {!host && (
-                <p className="text-sm text-zinc-500">
-                  Got a link from the host? Just open it to join.
-                </p>
-              )}
-            </>
-          }
-        >
-          <Features items={GAME_FEATURES} />
-        </FeatureCard>
+        <GameCard loggedIn={Boolean(host)} room={room} />
       </div>
 
       {!host && (
