@@ -72,7 +72,7 @@ export function Section({
   // Pages after the first, asked for once the end of the list scrolls into view.
   const [wanted, setWanted] = useState(false);
   const more = useInfiniteQuery({
-    queryKey: ["library-more", kind, next],
+    queryKey: ["library", "more", kind, next],
     queryFn: ({ pageParam }) =>
       api<LibraryPage>(`/api/library/more?kind=${kind}&offset=${pageParam}`),
     initialPageParam: next ?? 0,

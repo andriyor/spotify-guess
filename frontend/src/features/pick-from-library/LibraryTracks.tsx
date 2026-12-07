@@ -37,7 +37,7 @@ export function Tracks({
   // these apart from songs lists kept whole before paging).
   const firstPage = kept<TracksPage>(KEPT_TRACKS, `pages:${collection.uri}`);
   const tracks = useInfiniteQuery({
-    queryKey: ["library-tracks", collection.uri],
+    queryKey: ["library", "tracks", collection.uri],
     queryFn: async ({ pageParam }) => {
       const page = await api<TracksPage>(
         `/api/library/tracks?uri=${encodeURIComponent(collection.uri)}&offset=${pageParam}`,

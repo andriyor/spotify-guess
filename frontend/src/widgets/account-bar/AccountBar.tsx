@@ -21,8 +21,8 @@ export function AccountBar({ host }: { host: Me }) {
     mutationFn: () => api("/api/logout", {}),
     onSuccess: async () => {
       forgetLibrary();
+      // Every library query is under "library", so the next account sees none of this one's.
       queryClient.removeQueries({ queryKey: ["library"] });
-      queryClient.removeQueries({ queryKey: ["library-tracks"] });
       await queryClient.invalidateQueries({ queryKey: ME_KEY });
       location.hash = "";
     },
