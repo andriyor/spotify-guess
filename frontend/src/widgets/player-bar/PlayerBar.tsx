@@ -1,20 +1,6 @@
-import {
-  Calendar,
-  Disc3,
-  Metronome,
-  Pause,
-  Play,
-  SkipBack,
-  SkipForward,
-  UserRound,
-  Volume1,
-  Volume2,
-  VolumeX,
-} from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { NowPlayingState } from "../../entities/song/model";
 import type { Body } from "../../shared/api/client";
-import { clock } from "../../shared/lib/clock";
 import { GenrePanel, GenrePills } from "../../features/explain-genre/GenreInfo";
 import { useGenreInfo } from "../../features/explain-genre/useGenreInfo";
 import { LibraryButton } from "../../features/pick-from-library/LibraryPicker";
@@ -22,28 +8,11 @@ import { PlayOriginal } from "../../features/play-original/PlayOriginal";
 import { VersionOf } from "../../features/version-of/VersionOf";
 import { DevicePicker } from "../../features/pick-device/DevicePicker";
 import { CoverButton } from "../../features/view-cover/CoverButton";
-import { Slider } from "../../shared/ui/Slider";
 import { Button, Card } from "../../shared/ui/ui";
-
-// Transport icons are filled, like Spotify's; the small labels stay outlined.
-const ICONS = {
-  previous: SkipBack,
-  next: SkipForward,
-  play: Play,
-  pause: Pause,
-  artist: UserRound,
-  album: Disc3,
-  year: Calendar,
-  tempo: Metronome,
-};
-const FILLED = new Set(["previous", "next", "play", "pause"]);
-
-function Icon({ name, className = "size-5" }: { name: keyof typeof ICONS; className?: string }) {
-  const Glyph = ICONS[name];
-  return (
-    <Glyph className={`shrink-0 ${className}`} fill={FILLED.has(name) ? "currentColor" : "none"} />
-  );
-}
+import { Icon } from "./Icon";
+import { MiniPlayer } from "./MiniPlayer";
+import { SeekBar } from "./SeekBar";
+import { VolumeSlider } from "./VolumeSlider";
 
 type Props = {
   playback: NowPlayingState;
@@ -88,28 +57,6 @@ export function PlayerBar({
     observer.observe(card);
     return () => observer.disconnect();
   }, []);
-  // Where the progress slider is while it's being dragged; sent to Spotify on release.
-  const [dragMs, setDragMs] = useState<number | null>(null);
-  function commitDrag() {
-    if (dragMs === null) {
-      return;
-    }
-    onSeek(dragMs);
-    setDragMs(null);
-  }
-
-  // The same for the volume slider: one request on release, not one per step of the drag.
-  const [dragVolume, setDragVolume] = useState<number | null>(null);
-  function commitVolume() {
-    if (dragVolume === null) {
-      return;
-    }
-    void onAct("/api/volume", { volume_percent: dragVolume });
-    setDragVolume(null);
-  }
-  const volume = dragVolume ?? shown?.device?.volume_percent ?? null;
-  const VolumeIcon = volume === 0 ? VolumeX : volume !== null && volume < 50 ? Volume1 : Volume2;
-
   const controls = (size: string) =>
     shown && (
       <div className="flex gap-1">
@@ -233,40 +180,9 @@ export function PlayerBar({
 
         <GenrePanel genres={genres} {...genre} />
 
-        {track && (
-          <div className="flex items-center gap-2 text-xs text-zinc-400 tabular-nums">
-            <span className="w-9">{clock(dragMs ?? position)}</span>
-            <Slider
-              value={dragMs ?? position}
-              max={track.duration_ms}
-              step={1000}
-              label="Position in the song"
-              valueText={clock(dragMs ?? position)}
-              onChange={setDragMs}
-              onCommit={commitDrag}
-            />
-            <span className="w-9 text-right">{clock(track.duration_ms)}</span>
-          </div>
-        )}
+        {track && <SeekBar positionMs={position} durationMs={track.duration_ms} onSeek={onSeek} />}
 
-        {/* The speaker's volume; a web page can't hear the phone's volume buttons, so this stands in for them. */}
-        {volume !== null && (
-          <div className="mt-1 flex items-center gap-2 text-xs text-zinc-400 tabular-nums">
-            <span className="w-9 shrink-0" aria-hidden="true">
-              <VolumeIcon className="size-4" />
-            </span>
-            <Slider
-              value={volume}
-              max={100}
-              label="Speaker volume"
-              muted
-              valueText={`${volume}%`}
-              onChange={setDragVolume}
-              onCommit={commitVolume}
-            />
-            <span className="w-9 text-right">{volume}%</span>
-          </div>
-        )}
+        <VolumeSlider volumePercent={shown?.device?.volume_percent ?? null} onAct={onAct} />
 
         {/* On a phone the buttons get their own row under the slider, larger for thumbs. */}
         {shown && (
@@ -300,35 +216,15 @@ export function PlayerBar({
         )}
       </Card>
 
-      {/* A phone's mini player: the song and play/pause stay in reach at the bottom while the lyrics scroll. */}
       {shown && track && (
-        <div
-          inert={cardVisible}
-          className={`fixed inset-x-0 bottom-0 z-20 border-t border-white/10 bg-zinc-900/95 pb-[env(safe-area-inset-bottom)] backdrop-blur transition-transform duration-300 sm:hidden ${cardVisible ? "translate-y-full" : "translate-y-0"}`}
-        >
-          <div
-            aria-hidden="true"
-            className="h-0.5 bg-emerald-400"
-            style={{ width: `${Math.min(100, (position / track.duration_ms) * 100)}%` }}
-          />
-          <div className="flex items-center gap-3 px-4 py-2">
-            {track.image && (
-              <img src={track.image} alt="" className="size-10 shrink-0 rounded-lg object-cover" />
-            )}
-            <div className="min-w-0 flex-1 leading-tight">
-              <p className="truncate text-sm font-semibold">{track.name}</p>
-              <p className="truncate text-xs text-zinc-400">{track.artists.join(", ")}</p>
-            </div>
-            <Button
-              className="grid size-11 shrink-0 place-items-center rounded-full p-0!"
-              disabled={busy}
-              onClick={() => onAct("/api/player/play-pause")}
-              aria-label={shown.is_playing ? "Pause" : "Play"}
-            >
-              <Icon name={shown.is_playing ? "pause" : "play"} />
-            </Button>
-          </div>
-        </div>
+        <MiniPlayer
+          track={track}
+          isPlaying={shown.is_playing}
+          positionMs={position}
+          cardVisible={cardVisible}
+          busy={busy}
+          onAct={onAct}
+        />
       )}
     </>
   );
