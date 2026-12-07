@@ -1,32 +1,31 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Loader2, Play, X } from "lucide-react";
 import { useState } from "react";
-import type { OriginalVersion } from "../../entities/song/queries";
-import { api, type Body } from "../../shared/api/client";
+import { findQuery } from "../../entities/song/queries";
+import type { Body } from "../../shared/api/client";
 
 // Beside a sample or cover: looks it up on Spotify only when tapped (a song can list dozens), then plays it with
 // the song it was found from just before it, so Previous goes back there; or says it isn't on Spotify.
 export function PlayFound({
   name,
-  artist,
+  artists,
   busy,
   onAct,
   backUri,
   small = false,
-  alsoBy = [],
 }: {
   name: string;
-  artist: string;
+  // Credited artists, the first one shown. All are tried: "Cry For You - Acoustic" is Petra Marklund's, its
+  // studio original only September's.
+  artists: Array<string>;
   busy: boolean;
   onAct: (path: string, body?: Body) => Promise<boolean>;
   // The song whose card lists this one.
   backUri: string;
   // Inside a chip (the player's "Live version of") rather than beside a list row.
   small?: boolean;
-  // Other credited artists, tried in turn: "Cry For You - Acoustic" is Petra Marklund's, its studio original
-  // only September's.
-  alsoBy?: Array<string>;
 }) {
+  const artist = artists[0];
   const size = small ? "size-5" : "size-8";
   const icon = small ? "size-2.5" : "size-3.5";
   const client = useQueryClient();
@@ -46,15 +45,7 @@ export function PlayFound({
   const play = async () => {
     setState("looking");
     try {
-      const artists = [artist, ...alsoBy];
-      const found = await client.fetchQuery({
-        queryKey: ["find", name, ...artists],
-        queryFn: () =>
-          api<{ track: OriginalVersion | null }>(
-            `/api/find?${new URLSearchParams([["title", name], ...artists.map((by) => ["artist", by])])}`,
-          ).then((d) => d.track),
-        staleTime: Infinity,
-      });
+      const found = await client.fetchQuery(findQuery(name, artists));
       if (!found) {
         setState("missing");
         return;

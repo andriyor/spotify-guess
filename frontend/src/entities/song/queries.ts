@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
 import { api, type Body } from "../../shared/api/client";
 import type { LyricsData, NowPlayingState } from "./model";
@@ -111,6 +111,17 @@ export type OriginalVersion = {
   uri: string;
   album_uri: string;
 } | null;
+
+// A song named elsewhere (a sample, a cover) on Spotify, or null. Each artist is tried in turn, on the server.
+export const findQuery = (title: string, artists: Array<string>) =>
+  queryOptions({
+    queryKey: ["find", title, ...artists],
+    queryFn: () =>
+      api<{ track: OriginalVersion }>(
+        `/api/find?${new URLSearchParams([["title", title], ...artists.map((artist) => ["artist", artist])])}`,
+      ).then((d) => d.track),
+    staleTime: Infinity,
+  });
 
 // The song's first studio release, when a compilation or later edition is playing.
 export const useOriginal = (trackId: string | null) =>

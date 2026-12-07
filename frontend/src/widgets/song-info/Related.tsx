@@ -55,7 +55,7 @@ export function Related({
             {s.name && s.artist ? (
               <PlayFound
                 name={s.name}
-                artist={s.artist}
+                artists={[s.artist]}
                 busy={busy}
                 onAct={onAct}
                 backUri={`spotify:track:${trackId}`}

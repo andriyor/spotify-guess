@@ -40,8 +40,7 @@ export function VersionOf({
         <Chip
           type={`${versionWord} version of`}
           name={studioTitle}
-          artist={track.artists[0]}
-          alsoBy={track.artists.slice(1)}
+          artists={track.artists}
           {...{ busy, onAct, back }}
         />
       )}
@@ -49,7 +48,7 @@ export function VersionOf({
         <Chip
           type={relation.type}
           name={song.name ?? song.title}
-          artist={song.artist}
+          artists={song.artist ? [song.artist] : []}
           title={`${relation.type} ${song.title}`}
           playable={Boolean(song.name)}
           {...{ busy, onAct, back }}
@@ -62,28 +61,26 @@ export function VersionOf({
 function Chip({
   type,
   name,
-  artist,
+  artists,
   title,
   playable = true,
-  alsoBy,
   busy,
   onAct,
   back,
 }: {
   type: string;
   name: string;
-  artist: string | null;
+  artists: Array<string>;
   title?: string;
   playable?: boolean;
-  alsoBy?: Array<string>;
   busy: boolean;
   onAct: Act;
   back: string;
 }) {
   // No year: Genius dates the release, which for an original can be decades after the recording (the Kinks demo
   // of 1965 came out in 1998), so it read as older covers coming before their original.
-  const what = [name, artist].filter(Boolean).join(" · ");
-  const canPlay = playable && artist;
+  const what = [name, artists[0]].filter(Boolean).join(" · ");
+  const canPlay = playable && artists.length > 0;
   return (
     <p
       title={title ?? `${type} ${what}`}
@@ -93,15 +90,7 @@ function Chip({
       <span className="shrink-0 font-semibold text-amber-200">{type}</span>
       <span className="truncate text-zinc-300">{what}</span>
       {canPlay && (
-        <PlayFound
-          small
-          name={name}
-          artist={artist}
-          alsoBy={alsoBy}
-          busy={busy}
-          onAct={onAct}
-          backUri={back}
-        />
+        <PlayFound small name={name} artists={artists} busy={busy} onAct={onAct} backUri={back} />
       )}
     </p>
   );
