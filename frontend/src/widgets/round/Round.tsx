@@ -33,14 +33,14 @@ export function Round({ state, elapsed, busy, act }: Props & { elapsed: number }
   );
 }
 
-function Idle({ state: s, busy, act }: Props) {
+function Idle({ state, busy, act }: Props) {
   return (
     <>
       <Music className="size-12 text-emerald-300" strokeWidth={1.75} />
       <p className="text-lg text-zinc-300">
-        {s.playlist ? "Ready when you are." : "Add a playlist in the settings below to start."}
+        {state.playlist ? "Ready when you are." : "Add a playlist in the settings below to start."}
       </p>
-      {s.playlist && (
+      {state.playlist && (
         <Button onClick={() => act("next")} disabled={busy} className="py-4 text-lg">
           {busy ? "Starting…" : "Play a song"}
         </Button>
@@ -49,15 +49,15 @@ function Idle({ state: s, busy, act }: Props) {
   );
 }
 
-function Playing({ state: s, elapsed, busy, act }: Props & { elapsed: number }) {
-  const points = pointsAt(elapsed, s.config);
+function Playing({ state, elapsed, busy, act }: Props & { elapsed: number }) {
+  const points = pointsAt(elapsed, state.config);
   return (
     <>
-      <Countdown elapsed={elapsed} points={points} config={s.config} />
+      <Countdown elapsed={elapsed} points={points} config={state.config} />
       <p className="sr-only">
         {points} points left, {Math.floor(elapsed)} seconds played.
       </p>
-      {s.you_passed ? (
+      {state.you_passed ? (
         <p className="rounded-2xl bg-white/5 px-4 py-3 text-zinc-300">
           You gave up. Waiting for the others…
         </p>
@@ -87,35 +87,36 @@ function Playing({ state: s, elapsed, busy, act }: Props & { elapsed: number }) 
           </Button>
         </div>
       )}
-      {s.passed > 0 && (
+      {state.passed > 0 && (
         <p className="text-sm text-zinc-400" aria-live="polite">
-          {s.passed} of {s.players.length} gave up
+          {state.passed} of {state.players.length} gave up
         </p>
       )}
     </>
   );
 }
 
-function Buzzed({ state: s, busy, act }: Props) {
-  const canJudge = !s.is_buzzer || s.players.length === 1;
+function Buzzed({ state, busy, act }: Props) {
+  const canJudge = !state.is_buzzer || state.players.length === 1;
   return (
     <>
       <div className="flex flex-col items-center gap-2" aria-live="polite">
-        <Avatar name={s.buzzer ?? "?"} size="size-14 text-2xl" />
+        <Avatar name={state.buzzer ?? "?"} size="size-14 text-2xl" />
         <p className="text-2xl font-bold">
-          {s.is_buzzer ? "You know" : `${s.buzzer} knows`} the {s.claim && CLAIM_TEXT[s.claim]}
+          {state.is_buzzer ? "You know" : `${state.buzzer} knows`} the{" "}
+          {state.claim && CLAIM_TEXT[state.claim]}
         </p>
         <p className="text-sm text-zinc-400">
-          Buzzed at {s.elapsed.toFixed(1)}s for {s.buzz_points}{" "}
-          {s.buzz_points === 1 ? "point" : "points"}
+          Buzzed at {state.elapsed.toFixed(1)}s for {state.buzz_points}{" "}
+          {state.buzz_points === 1 ? "point" : "points"}
         </p>
       </div>
-      {s.is_buzzer && !canJudge && (
+      {state.is_buzzer && !canJudge && (
         <p className="animate-pulse rounded-2xl bg-fuchsia-500/15 px-4 py-4 text-xl font-semibold text-fuchsia-200">
           Say your answer out loud!
         </p>
       )}
-      {s.track && <TrackCard track={s.track} />}
+      {state.track && <TrackCard track={state.track} />}
       {canJudge && (
         <div className="grid grid-cols-2 gap-3">
           <Button
@@ -140,11 +141,11 @@ function Buzzed({ state: s, busy, act }: Props) {
   );
 }
 
-function Revealed({ state: s, busy, act }: Props) {
+function Revealed({ state, busy, act }: Props) {
   return (
     <>
-      <ResultBanner state={s} />
-      {s.track && <TrackCard track={s.track} large />}
+      <ResultBanner state={state} />
+      {state.track && <TrackCard track={state.track} large />}
       <Button onClick={() => act("next")} disabled={busy} className="py-4 text-lg">
         {busy ? "Starting…" : "Next song"}
       </Button>
@@ -152,16 +153,16 @@ function Revealed({ state: s, busy, act }: Props) {
   );
 }
 
-function ResultBanner({ state: s }: { state: GameState }) {
+function ResultBanner({ state }: { state: GameState }) {
   const [text, tone] =
-    s.result === "correct"
+    state.result === "correct"
       ? [
-          `${s.buzzer} got the ${s.claim && CLAIM_TEXT[s.claim]}! +${s.buzz_points}`,
+          `${state.buzzer} got the ${state.claim && CLAIM_TEXT[state.claim]}! +${state.buzz_points}`,
           "bg-emerald-400/15 text-emerald-300 ring-emerald-400/30",
         ]
-      : s.result === "wrong"
-        ? [`${s.buzzer} was wrong. −1`, "bg-rose-500/15 text-rose-300 ring-rose-500/30"]
-        : s.result === "passed"
+      : state.result === "wrong"
+        ? [`${state.buzzer} was wrong. −1`, "bg-rose-500/15 text-rose-300 ring-rose-500/30"]
+        : state.result === "passed"
           ? ["Everyone gave up.", "bg-white/5 text-zinc-300 ring-white/10"]
           : ["Nobody got it.", "bg-white/5 text-zinc-300 ring-white/10"];
   return (
