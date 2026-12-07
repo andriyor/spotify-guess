@@ -12,7 +12,7 @@ const SONG_END_GRACE_MS = 800;
 const TICK_MS = 200;
 export function NowPlayingPage() {
   const nowPlaying = useNowPlaying();
-  const np = nowPlaying.data ?? null;
+  const playback = nowPlaying.data ?? null;
   const receivedAt = nowPlaying.dataUpdatedAt;
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -20,7 +20,7 @@ export function NowPlayingPage() {
     return () => clearInterval(tick);
   }, []);
 
-  const shown = np && !np.hidden ? np : null;
+  const shown = playback && !playback.hidden ? playback : null;
   const track = shown?.track ?? null;
 
   // Show the next song when this one ends instead of waiting for the next poll.
@@ -98,14 +98,14 @@ export function NowPlayingPage() {
     <main className="mx-auto flex max-w-5xl flex-col gap-4 px-4 pt-4 pb-[calc(7rem+env(safe-area-inset-bottom))] sm:py-6">
       {error && <ErrorBox message={error} />}
 
-      {np && (
+      {playback && (
         <PlayerBar
-          np={np}
+          playback={playback}
           positionMs={position}
-          genres={np.hidden ? [] : shownGenres}
+          genres={playback.hidden ? [] : shownGenres}
           genresFrom={genresFrom}
           released={released}
-          bpm={np.hidden ? null : (tempo.data ?? null)}
+          bpm={playback.hidden ? null : (tempo.data ?? null)}
           busy={action.isPending}
           onAct={act}
           onSeek={(ms) => void seek(ms)}

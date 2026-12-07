@@ -46,7 +46,7 @@ function Icon({ name, className = "size-5" }: { name: keyof typeof ICONS; classN
 }
 
 type Props = {
-  np: NowPlayingState;
+  playback: NowPlayingState;
   positionMs: number;
   genres: Array<string>;
   // Whose genres they are: the album playing, or the artist when MusicBrainz has none for the album.
@@ -62,7 +62,7 @@ type Props = {
 
 // The song playing, its controls and the speaker; stays at the top while the lyrics scroll under it.
 export function PlayerBar({
-  np,
+  playback,
   positionMs: position,
   genres,
   genresFrom,
@@ -72,7 +72,7 @@ export function PlayerBar({
   onAct,
   onSeek,
 }: Props) {
-  const shown = np.hidden ? null : np;
+  const shown = playback.hidden ? null : playback;
   const track = shown?.track ?? null;
   const firstYear = released?.year ?? null;
   const genre = useGenreInfo();
@@ -162,9 +162,9 @@ export function PlayerBar({
           )}
           <div className="min-w-0">
             <p className="truncate font-bold">
-              {np.hidden ? "A round is in progress" : (track?.name ?? "Nothing playing")}
+              {playback.hidden ? "A round is in progress" : (track?.name ?? "Nothing playing")}
             </p>
-            {track && !np.hidden ? (
+            {track && !playback.hidden ? (
               // Icons tell artist, album and year apart; the hidden labels say it for screen readers.
               <dl className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-0.5 text-sm">
                 <div title="Artists" className="flex min-w-0 items-center gap-1 text-zinc-200">
@@ -209,7 +209,7 @@ export function PlayerBar({
               </dl>
             ) : (
               <p className="truncate text-sm text-zinc-400">
-                {np.hidden
+                {playback.hidden
                   ? "The song shows up again once the answer is revealed"
                   : "Start Spotify on any device"}
               </p>
@@ -221,8 +221,8 @@ export function PlayerBar({
             </div>
           )}
           <div className="col-span-2 min-w-0 sm:col-span-1 sm:col-start-2">
-            {!np.hidden && <GenrePills genres={genres} from={genresFrom} {...genre} />}
-            {track && !np.hidden && (
+            {!playback.hidden && <GenrePills genres={genres} from={genresFrom} {...genre} />}
+            {track && !playback.hidden && (
               <div className="flex flex-wrap gap-x-2">
                 <VersionOf track={track} busy={busy} onAct={onAct} />
                 <PlayOriginal trackId={track.id} busy={busy} onAct={onAct} />
