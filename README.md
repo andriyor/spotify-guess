@@ -177,7 +177,7 @@ Checks (the backend is formatted and linted with ruff, the frontend with oxfmt a
 
 ```sh
 cd backend && uv run ruff format --check && uv run ruff check && uv run pytest
-cd frontend && pnpm fmt:check && pnpm exec tsc -b && pnpm lint
+cd frontend && pnpm fmt:check && pnpm exec tsc -b && pnpm lint && pnpm test
 ```
 
 Format: `uv run ruff format` in `backend`, `pnpm fmt` in `frontend`.

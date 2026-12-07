@@ -3,24 +3,10 @@ import type { Annotation, LyricsData } from "../../entities/song/model";
 import { BadgeCheck, TextQuote } from "lucide-react";
 import { SourceLink } from "../../shared/ui/SourceLink";
 import { Card } from "../../shared/ui/ui";
+import { currentLine } from "./currentLine";
 
-// Highlight a line slightly early: the eye reads ahead of the voice.
-const LEAD_MS = 300;
 // After a manual scroll, leave the page alone this long before following the song again.
 const USER_SCROLL_PAUSE_MS = 5000;
-
-function currentLine(data: LyricsData, positionMs: number): number {
-  if (!data.synced) {
-    return -1;
-  }
-  let current = -1;
-  data.lines.forEach((line, i) => {
-    if (line.t_ms !== null && line.t_ms <= positionMs + LEAD_MS) {
-      current = i;
-    }
-  });
-  return current;
-}
 
 // Marks an explanation the artist wrote themselves, which Genius verifies: worth more than a fan's reading.
 function ByArtist({ name }: { name: string | null }) {

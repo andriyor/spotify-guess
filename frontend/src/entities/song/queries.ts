@@ -20,11 +20,11 @@ export const useNowPlaying = () =>
 // Spotify keeps reporting the old state for a moment after a control; ask again once it has caught up.
 const SETTLE_MS = 1000;
 
-type Playing = Extract<NowPlayingState, { hidden: false }>;
+export type Playing = Extract<NowPlayingState, { hidden: false }>;
 
 // What Spotify will report once a control has taken effect. A skip's song isn't known yet, so it shows the current
 // one from the start until the next poll brings the new one (Spotify's "previous" restarts a song past 3 seconds).
-function expected(current: Playing, receivedAt: number, path: string, body: Body): Playing {
+export function expected(current: Playing, receivedAt: number, path: string, body: Body): Playing {
   const at = current.progress_ms + (current.is_playing ? Date.now() - receivedAt : 0);
   switch (path) {
     case "/api/player/play-pause":

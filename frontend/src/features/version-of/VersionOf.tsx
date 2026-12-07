@@ -3,13 +3,10 @@ import type { NowPlayingTrack } from "../../entities/song/model";
 import { useLyrics } from "../../entities/song/queries";
 import type { Body } from "../../shared/api/client";
 import { PlayFound } from "../play-original/PlayFound";
+import { titleVersion } from "./titleVersion";
 
 // Genius's relations that make the playing song another artist's or another take's version of a song.
 const VERSION_OF = ["Cover of", "Remix of", "Live version of"];
-// The backend's OTHER_RECORDING words, in Spotify's suffix only ("I Go To Sleep - Live", "Song (Demo)").
-const OTHER_RECORDING =
-  /\b(live|demo|take|mix|remix|edit|version|acoustic|instrumental|karaoke|session|rehearsal)\b/i;
-
 type Act = (path: string, body?: Body) => Promise<boolean>;
 
 // "Cover of · I Go to Sleep (Demo) · The Kinks" under the title, so a cover reads as one at a glance. From the
@@ -28,24 +25,21 @@ export function VersionOf({
   const { data } = useLyrics(track.id);
   const relation = data?.relations.find((r) => VERSION_OF.includes(r.type));
   const song = relation?.songs[0];
-  const studio = track.name
-    .replaceAll(/\s*[([].*?[)\]]/g, "")
-    .split(" - ")[0]
-    .trim();
-  const word = track.name.replace(studio, "").match(OTHER_RECORDING)?.[1];
+  const { studioTitle, versionWord } = titleVersion(track.name);
   const back = `spotify:track:${track.id}`;
-  // Genius naming a live version or remix already says it, with the right original.
-  const take =
-    word &&
+  // The pill from Spotify's title ("- Live"), unless Genius already names a live version or remix: its pill
+  // points to the right original.
+  const showTitleVersion =
+    versionWord &&
     track.artists[0] &&
     relation?.type !== "Live version of" &&
     relation?.type !== "Remix of";
   return (
     <>
-      {take && (
+      {showTitleVersion && (
         <Chip
-          type={`${word[0].toUpperCase()}${word.slice(1).toLowerCase()} version of`}
-          name={studio}
+          type={`${versionWord[0].toUpperCase()}${versionWord.slice(1).toLowerCase()} version of`}
+          name={studioTitle}
           artist={track.artists[0]}
           {...{ busy, onAct, back }}
         />
