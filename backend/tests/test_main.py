@@ -57,6 +57,9 @@ class FakeMusic:
     def track(self, _id):
         return {"artists": ["A"], "name": "T", "album": "Al", "duration_ms": 1000}
 
+    def find(self, title, artist):
+        return {"name": title, "uri": "spotify:track:y"} if artist == "September" else None
+
 
 @pytest.fixture
 def app(monkeypatch):
@@ -182,6 +185,14 @@ def test_now_playing_is_hidden_during_the_hosts_round(app):
 
 def test_lyrics_rejects_a_bad_track_id(app):
     assert logged_in().get("/api/lyrics?track_id=../etc/passwd").status_code == 400
+
+
+def test_find_tries_each_artist_in_turn(app):
+    host = logged_in()
+    assert host.get("/api/find?title=Cry+For+You&artist=Petra+Marklund").json() == {"track": None}
+    found = host.get("/api/find?title=Cry+For+You&artist=Petra+Marklund&artist=September").json()["track"]
+    assert found["uri"] == "spotify:track:y"
+    assert host.get("/api/find?title=Cry+For+You").status_code == 422
 
 
 def test_logout_ends_the_session(app):

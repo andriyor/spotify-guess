@@ -46,20 +46,15 @@ export function PlayFound({
   const play = async () => {
     setState("looking");
     try {
-      let found: OriginalVersion | null = null;
-      for (const by of [artist, ...alsoBy]) {
-        found = await client.fetchQuery({
-          queryKey: ["find", name, by],
-          queryFn: () =>
-            api<{ track: OriginalVersion | null }>(
-              `/api/find?${new URLSearchParams({ title: name, artist: by })}`,
-            ).then((d) => d.track),
-          staleTime: Infinity,
-        });
-        if (found) {
-          break;
-        }
-      }
+      const artists = [artist, ...alsoBy];
+      const found = await client.fetchQuery({
+        queryKey: ["find", name, ...artists],
+        queryFn: () =>
+          api<{ track: OriginalVersion | null }>(
+            `/api/find?${new URLSearchParams([["title", name], ...artists.map((by) => ["artist", by])])}`,
+          ).then((d) => d.track),
+        staleTime: Infinity,
+      });
       if (!found) {
         setState("missing");
         return;

@@ -1,10 +1,11 @@
 """The Now playing tab: the host's own Spotify, with lyrics and facts. Hidden while their room has a round on."""
 
 import re
-from typing import Literal
+from typing import Annotated, Literal
 
 import requests
 from fastapi import APIRouter, HTTPException, Query
+from pydantic import StringConstraints
 
 from app.dependencies import (
     CurrentHost,
@@ -78,11 +79,15 @@ def get_tempo(track_id: str, host: HostBetweenRounds, tempo: TempoDep):
 @router.get("/find")
 def find(
     host: HostBetweenRounds,
+    artist: Annotated[
+        list[Annotated[str, StringConstraints(min_length=1, max_length=200)]], Query(min_length=1, max_length=5)
+    ],
     title: str = Query(min_length=1, max_length=200),
-    artist: str = Query(min_length=1, max_length=200),
 ):
-    """A sample or cover's earliest release on Spotify, to play from its row; null if it isn't on Spotify."""
-    return {"track": host.music.find(title, artist)}
+    """A sample or cover's earliest release on Spotify, to play from its row; null if it isn't on Spotify. Each
+    artist given is tried in turn: "Cry For You - Acoustic" is Petra Marklund's, its studio original only
+    September's."""
+    return {"track": next(filter(None, (host.music.find(title, name) for name in artist)), None)}
 
 
 @router.post("/play-in-context")
